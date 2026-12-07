@@ -1,268 +1,322 @@
 "use client";
 
-// SVG map for the public impact page: all 351 MA towns, or Boston's 23
-// neighborhoods. Community need is an opaque blue choropleth; BHG's impact sits
-// ON TOP as solid pink circles (area ~ share of families), so the two never mix:
-// a big pink circle on dark blue reads as "BHG works where need is high".
-// Places with 1-9 families get a small hollow pink ring instead of a number.
-//
-// A client component drawing pre-projected paths (mapGeometry.ts), so the
-// geometry reaches the browser once, as a cached JS chunk; filter changes only
-// send the per-area figures. It is still server-rendered on first load, so the
-// area links work without JS. Each shape is defined once in <defs> and reused
-// with <use>, which keeps the HTML small.
-// Both layers are always rendered; ImpactExplorer shows/hides them via
-// data-layer, draws the hover card, and turns link clicks into router.replace.
-import { memo } from "react";
-
-import { MAP_GEOMETRY } from "@/lib/impact/mapGeometry";
+import { useState } from "react";
+import MapZoom from "./MapZoom";
 import {
-    BOSTON,
-    formatPct,
-    impactRadius,
-    NEED,
-    SIDE_COLOR,
-    smallRadius,
-    step,
-    type MapArea,
-    type MapView,
-} from "@/lib/impact/mapShared";
+    FOCUS,
+    GAP_DESCRIPTION,
+    MAP_AREAS,
+    type HeatArea,
+    type MapFilters,
+} from "@/lib/impact/heatMapShared";
+import { MAP_GEOMETRY, tract817 } from "@/lib/impact/mapGeometry";
+import { IMPACT, LAYERS, type Layer } from "@/lib/impact/mapShared";
 
-const BORDER = "#3F3F3F";
-// Always labeled on the state map, spread across MA so visitors can orient themselves.
-const LANDMARKS = [
-    BOSTON,
+const landmarks = [
+    "Boston",
     "Worcester",
     "Springfield",
     "Pittsfield",
-    "Lowell",
-    "Lynn",
-    "Brockton",
-    "New Bedford",
     "Barnstable",
 ];
-const OUTSIDE = "#F1F1F1";
 
-// Screen-reader text for an area: every value, whatever layer is showing.
-function describe(
-    name: string,
-    area: MapArea | undefined,
-    needLabel: string,
-    shareOf: string,
-    minGroupSize: number
-) {
-    const parts: string[] = [];
-    if (area?.impactPct != null)
-        parts.push(`${formatPct(area.impactPct)} of ${shareOf}`);
-    else if (area?.impactSmall)
-        parts.push(`fewer than ${minGroupSize} families`);
-    else if (area?.impactHidden) parts.push("share hidden for privacy");
-    else parts.push("no families recorded");
-    if (area?.need != null) parts.push(`${needLabel} ${area.need}`);
-    return `${name}: ${parts.join("; ")}`;
-}
-
-// ---- Map ------------------------------------------------------------------
-
-// Memoized: ImpactExplorer re-renders on every pointer move (the hover card),
-// and redrawing ~1,400 SVG elements each time would make hovering stutter.
-// Every prop is a primitive or the server's `areas` array, so they stay equal.
-export default memo(function ImpactMap({
-    view,
+export default function ImpactMap({
+    filters,
     areas,
-    selected,
-    needLabel,
-    shareOf,
+    needEnabled,
+    sample,
     minGroupSize,
 }: {
-    view: MapView;
-    areas: MapArea[];
-    /** Outlined and always labeled. Pass the optimistic selection so it shows instantly. */
-    selected: string;
-    /** e.g. "need index (sample)" */
-    needLabel: string;
-    /** what impact percentages are a share of, e.g. "families with a known town" */
-    shareOf: string;
-    /** Privacy threshold (MIN_GROUP_SIZE), for the screen-reader text. */
+    filters: MapFilters;
+    areas: HeatArea[];
+    needEnabled: boolean;
+    sample: boolean;
     minGroupSize: number;
 }) {
-    const { w, h, font, shapes } = MAP_GEOMETRY[view];
+    const [layer, setLayer] = useState<Layer>(needEnabled ? "need" : "reach");
+    const [active, setActive] = useState<string | null>(null);
+    const view = filters.place === "Massachusetts" ? "state" : "boston";
+    const { w, h, shapes } = MAP_GEOMETRY[view];
+    const selected = shapes.find((s) => s.name === filters.place);
+    let viewBox = [0, 0, w, h];
+    if (selected?.bounds) {
+        const [x, y, right, bottom] = selected.bounds;
+        const width = Math.max(right - x, ((bottom - y) * w) / h) * 1.45;
+        const height = (width * h) / w;
+        viewBox = [
+            (x + right - width) / 2,
+            (y + bottom - height) / 2,
+            width,
+            height,
+        ];
+    }
+    const scale = viewBox[2] / w;
+    const metric = MAP_AREAS[filters.area];
     const byPlace = new Map(areas.map((a) => [a.place, a]));
-
-    // Label the selected area, the top impact areas, and a few big cities so the
-    // state is recognizable.
-    const top = areas
-        .filter((a) => a.impactPct !== null)
-        .sort((a, b) => b.impactPct! - a.impactPct!)
-        .slice(0, 4)
-        .map((a) => a.place);
-    const labelled = new Set([selected, ...top, ...LANDMARKS]);
-    // In the Boston view label everything that has room; tiny downtown areas only when selected.
-    const showLabel = (s: { name: string; size: number }) =>
-        s.name === selected ||
-        (view === "boston" ? s.size > 900 : labelled.has(s.name));
-
-    // Impact marks, largest first so small circles are drawn on top of big ones.
-    const marks = shapes
-        .flatMap((s) => {
-            const a = byPlace.get(s.name);
-            if (a?.impactPct != null)
-                return [
-                    { s, r: impactRadius(a.impactPct, view), small: false },
-                ];
-            if (a?.impactSmall)
-                return [{ s, r: smallRadius(view), small: true }];
-            return [];
-        })
-        .sort((a, b) => b.r - a.r);
-    const markRadius = new Map(marks.map((m) => [m.s.name, m.r]));
-
+    const maxReach = Math.max(1, ...areas.map((a) => a.reach ?? 0));
+    const card = active ? byPlace.get(active) : null;
+    function details(a: HeatArea) {
+        const unit = metric.reach;
+        const lines = [];
+        if (needEnabled)
+            lines.push(
+                "Need · " +
+                    (a.need === null
+                        ? "Unavailable"
+                        : a.need + (filters.area === "belonging" ? "" : "%")) +
+                    (sample ? " · Sample" : "")
+            );
+        lines.push(
+            "Reach · " +
+                (a.small
+                    ? `Under ${minGroupSize} ${a.small}`
+                    : a.reach === null
+                      ? "Unavailable"
+                      : a.reach + " " + unit)
+        );
+        if (needEnabled)
+            lines.push(
+                "Gap · " +
+                    (a.gap === null
+                        ? "Unavailable"
+                        : a.gap + " percentile points") +
+                    (sample ? " · Sample" : "")
+            );
+        return lines;
+    }
     return (
-        <svg
-            viewBox={`0 0 ${w} ${h}`}
-            className="impact-map block h-auto w-full"
-            role="group"
-            aria-label={
-                view === "state"
-                    ? "Map of Massachusetts towns"
-                    : "Map of Boston neighborhoods"
-            }
+        <section
+            className="relative min-w-0 rounded-xl bg-white p-3 text-bhg-gray-300 shadow-sm sm:p-5"
+            aria-label="Where need is highest"
         >
-            {/* Layer visibility follows data-layer on an ancestor (set by ImpactExplorer). */}
-            <style>{`
-                .impact-map use { transition: fill .2s; }
-                .impact-map .lyr { transition: opacity .2s; }
-                [data-layer=impact] .impact-map .lyr-need,
-                [data-layer=need] .impact-map .lyr-impact { opacity: 0; }
-                .hit use { fill: transparent; }
-                .hit:hover use { fill: rgba(0,0,0,.10); }
-                .hit:focus { outline: none; }
-                .hit:focus-visible use { stroke: #111; stroke-width: 3px; fill: rgba(0,0,0,.10); }
-                .hit.selected use { stroke: #111; stroke-width: 3px; }
-            `}</style>
-            <defs>
-                {shapes.map((s) => (
-                    <path
-                        key={s.id}
-                        id={s.id}
-                        d={s.d}
-                        vectorEffect="non-scaling-stroke"
-                    />
-                ))}
-            </defs>
-
-            <rect width={w} height={h} fill={OUTSIDE} />
-
-            {/* 1. base */}
-            <g fill="#fff">
-                {shapes.map((s) => (
-                    <use key={s.id} href={`#${s.id}`} />
-                ))}
-            </g>
-
-            {/* 2. community need: opaque, so its blue is exactly the legend's */}
-            <g className="lyr lyr-need">
-                {shapes.map((s) => {
-                    const v = byPlace.get(s.name)?.need;
-                    return v == null ? null : (
-                        <use
-                            key={s.id}
-                            href={`#${s.id}`}
-                            fill={NEED.colors[step(v, NEED.cuts)]}
-                        />
-                    );
-                })}
-            </g>
-
-            {/* 3. borders, above the fills so they stay crisp */}
-            <g fill="none" stroke={BORDER} strokeWidth={0.6}>
-                {shapes.map((s) => (
-                    <use key={s.id} href={`#${s.id}`} />
-                ))}
-            </g>
-            {view === "state" && (
-                // Boston drills down, so give it a stronger outline.
-                <use
-                    href={`#${shapes.find((s) => s.name === BOSTON)?.id}`}
-                    fill="none"
-                    stroke={BORDER}
-                    strokeWidth={2}
-                />
-            )}
-
-            {/* 4. hit targets. data-place drives the hover card and click handling. */}
-            {shapes.map((s) => {
-                const a = byPlace.get(s.name);
-                const hit = s.name === selected ? "hit selected" : "hit";
-                return a?.href ? (
-                    <a
-                        key={s.id}
-                        href={a.href}
-                        className={hit}
-                        data-place={s.name}
-                        aria-label={describe(
-                            s.name,
-                            a,
-                            needLabel,
-                            shareOf,
-                            minGroupSize
-                        )}
-                        aria-current={s.name === selected ? "true" : undefined}
-                    >
-                        <use href={`#${s.id}`} />
-                    </a>
-                ) : (
-                    <g key={s.id} className={hit} data-place={s.name}>
-                        <use href={`#${s.id}`} />
-                    </g>
-                );
-            })}
-
-            {/* 5. BHG's impact, the top data layer. A white ring separates each
-                circle from the blue and from its neighbours. No pointer events, so
-                hovering or clicking a circle reaches the place underneath. */}
-            <g className="lyr lyr-impact" pointerEvents="none">
-                {marks.map(({ s, r, small }) => (
-                    <circle
-                        key={s.id}
-                        cx={s.centroid[0]}
-                        cy={s.centroid[1]}
-                        r={r}
-                        fill={small ? "#fff" : SIDE_COLOR.impact}
-                        stroke={small ? SIDE_COLOR.impact : "#fff"}
-                        strokeWidth={small ? 2 : 1.5}
-                        vectorEffect="non-scaling-stroke"
-                    />
-                ))}
-            </g>
-
-            {/* labels: white halo, no pointer events so they never block clicks.
-                Under the circle when there is one, so the label doesn't hide it. */}
-            <g
-                pointerEvents="none"
-                fontSize={font}
-                fontWeight={600}
-                textAnchor="middle"
-                fill="#1F1F1F"
-                stroke="#fff"
-                strokeWidth={3}
-                paintOrder="stroke"
-                strokeLinejoin="round"
-            >
-                {shapes.filter(showLabel).map((s) => {
-                    const r = markRadius.get(s.name);
-                    return (
-                        <text
-                            key={s.id}
-                            x={s.centroid[0]}
-                            y={r ? s.centroid[1] + r + 2 : s.centroid[1]}
-                            dy={r ? "0.85em" : "0.35em"}
+            <h2 className="text-lg font-semibold">Where need is highest</h2>
+            <div className="my-2 flex flex-wrap items-center gap-2">
+                <div
+                    role="group"
+                    aria-label="Map layers"
+                    className="inline-flex rounded-full bg-bhg-gray-100 p-1"
+                >
+                    {(needEnabled ? LAYERS : (["reach"] as const)).map((l) => (
+                        <button
+                            key={l}
+                            type="button"
+                            aria-pressed={layer === l}
+                            onClick={() => setLayer(l)}
+                            className={
+                                "rounded-full px-3 py-2 text-sm font-semibold capitalize " +
+                                (layer === l ? "bg-[#86203A] text-white" : "")
+                            }
                         >
-                            {s.name}
-                        </text>
-                    );
-                })}
-            </g>
-        </svg>
+                            {l}
+                        </button>
+                    ))}
+                </div>
+                {sample && layer !== "reach" && (
+                    <span className="rounded bg-bhg-yellow-100 px-2 py-1 text-xs font-semibold">
+                        Sample
+                    </span>
+                )}
+            </div>
+            <p className="mb-2 text-sm">
+                {layer === "need"
+                    ? metric.need + " · " + filters.year
+                    : layer === "gap"
+                      ? "Community need relative to BHG reach"
+                      : metric.reach
+                        ? (metric.reach === "students"
+                              ? "Students in BHG families"
+                              : "BHG families") +
+                          " recorded in Salesforce through " +
+                          filters.year
+                        : "Reach data is unavailable for this impact area."}
+            </p>
+            <div className="relative bg-[#faf8f7]">
+                <MapZoom key={filters.place} aspect={w + " / " + h}>
+                    <svg
+                        viewBox={viewBox.join(" ")}
+                        className="block h-auto w-full"
+                        role="group"
+                        aria-label={
+                            view === "state"
+                                ? "Massachusetts towns"
+                                : "Boston neighborhoods"
+                        }
+                    >
+                        {shapes.map((s) => {
+                            const a = byPlace.get(s.name)!;
+                            const v = a[layer];
+                            const normalized =
+                                v === null
+                                    ? null
+                                    : layer === "gap"
+                                      ? (v + 100) / 2
+                                      : layer === "reach"
+                                        ? (100 * v) / maxReach
+                                        : v;
+                            const fill =
+                                normalized === null ||
+                                (layer === "reach" && v === 0)
+                                    ? "#eeeae8"
+                                    : IMPACT.colors[
+                                          Math.min(
+                                              4,
+                                              Math.floor(normalized / 20)
+                                          )
+                                      ];
+                            const focus =
+                                view === "boston" && FOCUS.includes(s.name);
+                            return (
+                                <path
+                                    key={s.id}
+                                    d={s.d}
+                                    fill={fill}
+                                    fillOpacity={
+                                        view === "boston" && !focus ? 0.45 : 1
+                                    }
+                                    stroke={focus ? "#663041" : "#aaa19e"}
+                                    strokeWidth={
+                                        s === selected || active === s.name
+                                            ? 2.5
+                                            : focus
+                                              ? 1.3
+                                              : 0.55
+                                    }
+                                    vectorEffect="non-scaling-stroke"
+                                    role="button"
+                                    tabIndex={0}
+                                    aria-label={[s.name, ...details(a)].join(
+                                        ". "
+                                    )}
+                                    onPointerEnter={(e) => {
+                                        if (e.pointerType !== "touch")
+                                            setActive(s.name);
+                                    }}
+                                    onFocus={() => setActive(s.name)}
+                                    onBlur={() => setActive(null)}
+                                    onClick={() => setActive(s.name)}
+                                    onKeyDown={(e) => {
+                                        if (
+                                            e.key === "Enter" ||
+                                            e.key === " "
+                                        ) {
+                                            e.preventDefault();
+                                            setActive(s.name);
+                                        }
+                                        if (e.key === "Escape") setActive(null);
+                                    }}
+                                />
+                            );
+                        })}
+                        {view === "boston" && (
+                            <g fill="none" pointerEvents="none">
+                                <path
+                                    d={tract817}
+                                    stroke="white"
+                                    strokeWidth={4}
+                                    vectorEffect="non-scaling-stroke"
+                                />
+                                <path
+                                    d={tract817}
+                                    stroke="#30212a"
+                                    strokeWidth={2}
+                                    vectorEffect="non-scaling-stroke"
+                                >
+                                    <title>Census Tract 817</title>
+                                </path>
+                            </g>
+                        )}
+                        <g pointerEvents="none">
+                            {shapes.map((s) => {
+                                const [x, y] = s.centroid;
+                                const ring =
+                                    layer !== "need" &&
+                                    byPlace.get(s.name)?.small;
+                                const label = (
+                                    view === "boston" ? FOCUS : landmarks
+                                ).includes(s.name);
+                                return (
+                                    <g key={s.id}>
+                                        {ring && (
+                                            <circle
+                                                cx={x}
+                                                cy={y}
+                                                r={4 * scale}
+                                                fill="white"
+                                                stroke="#86203A"
+                                                strokeWidth={1.7}
+                                                vectorEffect="non-scaling-stroke"
+                                            />
+                                        )}
+                                        {label && (
+                                            <text
+                                                x={x}
+                                                y={
+                                                    y +
+                                                    (ring ||
+                                                    s.name === "Roxbury"
+                                                        ? 19 * scale
+                                                        : 0)
+                                                }
+                                                textAnchor="middle"
+                                                fontSize={
+                                                    (view === "boston"
+                                                        ? 18
+                                                        : 11) * scale
+                                                }
+                                                fontWeight="650"
+                                                fill="#31272a"
+                                                stroke="white"
+                                                strokeWidth={3 * scale}
+                                                paintOrder="stroke"
+                                            >
+                                                {s.name}
+                                            </text>
+                                        )}
+                                    </g>
+                                );
+                            })}
+                        </g>
+                    </svg>
+                </MapZoom>
+                {card && (
+                    <div className="bottom-2 left-2 max-w-64 rounded-lg bg-white p-3 text-xs shadow-md sm:absolute">
+                        <button
+                            type="button"
+                            aria-label="Close map details"
+                            onClick={() => setActive(null)}
+                            className="float-right px-2"
+                        >
+                            ×
+                        </button>
+                        <strong>{card.place}</strong>
+                        {details(card).map((line) => (
+                            <p key={line}>{line}</p>
+                        ))}
+                        {needEnabled && (
+                            <p className="mt-1">{GAP_DESCRIPTION}</p>
+                        )}
+                    </div>
+                )}
+            </div>
+            <div className="my-3 flex items-center gap-2 text-xs">
+                <span>Lower</span>
+                <span
+                    aria-hidden
+                    className="h-2 w-32 rounded-full"
+                    style={{
+                        background:
+                            "linear-gradient(to right, " +
+                            IMPACT.colors.join(",") +
+                            ")",
+                    }}
+                />
+                <span>Higher</span>
+            </div>
+            {view === "boston" && (
+                <p className="text-xs">
+                    Outlined area is Census Tract 817, the core focus area.
+                </p>
+            )}
+        </section>
     );
-});
+}

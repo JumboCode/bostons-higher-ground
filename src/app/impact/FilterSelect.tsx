@@ -29,6 +29,8 @@ export default function FilterSelect({
             <span className="sr-only">{label}</span>
             {/* appearance-none + own chevron: the native arrow ignores padding */}
             <select
+                aria-label={label}
+
                 value={value}
                 onChange={(e) => onChange(e.currentTarget.value)}
                 className="w-full appearance-none truncate rounded-md border border-bhg-gray-200 bg-white py-1.5 pl-2.5 pr-8 text-xs font-medium text-bhg-gray-300 sm:max-w-44"

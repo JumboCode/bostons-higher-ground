@@ -14,7 +14,8 @@ const read = (name) => JSON.parse(readFileSync(new URL(name, geo), "utf8"));
 
 const paths = projectMapPaths(
     read("ma-towns.json"),
-    read("boston-neighborhoods.json")
+    read("boston-neighborhoods.json"),
+    read("tract-817.json")
 );
 const text = JSON.stringify(paths);
 writeFileSync(new URL("map-paths.json", geo), text);

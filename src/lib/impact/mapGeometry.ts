@@ -14,6 +14,7 @@ export type MapShape = {
     d: string;
     centroid: [number, number];
     size: number;
+    bounds?: number[];
 };
 
 export const MAP_GEOMETRY = Object.fromEntries(
@@ -26,6 +27,7 @@ export const MAP_GEOMETRY = Object.fromEntries(
                 d: a.d,
                 centroid: a.centroid as [number, number],
                 size: a.size,
+                bounds: "bounds" in a ? (a.bounds as number[]) : undefined,
             })
         );
         return [view, { w, h, font, shapes }];
@@ -47,3 +49,5 @@ export const BOSTON_ORIGIN = (() => {
         ? `${((b.centroid[0] / w) * 100).toFixed(1)}% ${((b.centroid[1] / h) * 100).toFixed(1)}%`
         : "50% 50%";
 })();
+
+export const tract817 = paths.boston.tract817;
