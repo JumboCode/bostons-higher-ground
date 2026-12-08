@@ -28,7 +28,7 @@ export default function AreaSidebar({
                             onClick={() => onSelectArea(area.id)}
                             className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
                                 selected
-                                    ? "bg-bhg-pink text-white shadow-xs"
+                                    ? "bg-bhg-pink text-bhg-ink shadow-xs"
                                     : "text-bhg-ink hover:bg-white/80"
                             }`}
                         >
@@ -36,7 +36,7 @@ export default function AreaSidebar({
                                 aria-hidden
                                 className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold ${
                                     selected
-                                        ? "bg-white text-bhg-pink"
+                                        ? "bg-white text-bhg-ink"
                                         : "border border-black/10 bg-white text-bhg-ink"
                                 }`}
                             >
@@ -49,7 +49,7 @@ export default function AreaSidebar({
                                 <span
                                     className={`mt-0.5 block truncate text-[10px] leading-tight ${
                                         selected
-                                            ? "text-white/90"
+                                            ? "text-bhg-ink/80"
                                             : "text-neutral-500"
                                     }`}
                                 >

@@ -33,25 +33,27 @@ const SCHEMATIC_TILES: readonly TileSpec[] = [
     { row: 0, col: 4, neighborhood: "Dorchester", intensity: 2 },
     { row: 0, col: 5, neighborhood: "Dorchester", intensity: 3 },
     { row: 0, col: 6, neighborhood: "Dorchester", intensity: 2 },
-    // Row 1
+    // Row 1 (cols 0..8)
     { row: 1, col: 0, neighborhood: "Roxbury", intensity: 2 },
-    { row: 1, col: 1, neighborhood: "Roxbury", intensity: 3 },
+    { row: 1, col: 1, neighborhood: "Roxbury", intensity: 2 },
     { row: 1, col: 2, neighborhood: "Roxbury", intensity: 3, isTract817: true },
-    { row: 1, col: 3, neighborhood: "Roxbury", intensity: 4 },
+    { row: 1, col: 3, neighborhood: "Roxbury", intensity: 2 },
     { row: 1, col: 4, neighborhood: "Dorchester", intensity: 4 },
     { row: 1, col: 5, neighborhood: "Dorchester", intensity: 2 },
     { row: 1, col: 6, neighborhood: "Dorchester", intensity: 3 },
-    { row: 1, col: 7, neighborhood: "Dorchester", intensity: 2 },
-    // Row 2
-    { row: 2, col: 0, neighborhood: "Roxbury", intensity: 2 },
-    { row: 2, col: 1, neighborhood: "Roxbury", intensity: 4 },
-    { row: 2, col: 2, neighborhood: "Roxbury", intensity: 3 },
+    { row: 1, col: 7, neighborhood: "Dorchester", intensity: 3 },
+    { row: 1, col: 8, neighborhood: "Dorchester", intensity: 1 },
+    // Row 2 (cols 0..9 — far-right tile at col 9)
+    { row: 2, col: 0, neighborhood: "Roxbury", intensity: 1 },
+    { row: 2, col: 1, neighborhood: "Roxbury", intensity: 3 },
+    { row: 2, col: 2, neighborhood: "Roxbury", intensity: 2 },
     { row: 2, col: 3, neighborhood: "Roxbury", intensity: 4 },
     { row: 2, col: 4, neighborhood: "Dorchester", intensity: 3 },
-    { row: 2, col: 5, neighborhood: "Dorchester", intensity: 2 },
+    { row: 2, col: 5, neighborhood: "Dorchester", intensity: 1 },
     { row: 2, col: 6, neighborhood: "Dorchester", intensity: 3 },
-    { row: 2, col: 7, neighborhood: "Dorchester", intensity: 4 },
-    { row: 2, col: 8, neighborhood: "Dorchester", intensity: 3 },
+    { row: 2, col: 7, neighborhood: "Dorchester", intensity: 2 },
+    { row: 2, col: 8, neighborhood: "Dorchester", intensity: 4 },
+    { row: 2, col: 9, neighborhood: "Dorchester", intensity: 3 },
     // Row 3
     { row: 3, col: 1, neighborhood: "Roxbury", intensity: 3 },
     { row: 3, col: 2, neighborhood: "Roxbury", intensity: 2 },
@@ -81,7 +83,7 @@ const SCHEMATIC_TILES: readonly TileSpec[] = [
 ];
 
 // BHG palette ramps only (zero blue).
-const NEED_COLORS = ["#F9D2DA", "#ED9EAE", "#DF6B82", "#BD435E", "#962945"];
+const NEED_COLORS = ["#F9D2DA", "#EA8B9F", "#DC5B77", "#BE3458", "#931D40"];
 const REACH_COLORS = ["#E0F7F4", "#B2E4DF", "#7DCAC3", "#3D9E96", "#1A6E68"];
 const GAP_COLORS = ["#FFF3D1", "#FDE19D", "#F5CB6A", "#DF7E7A", "#B83B57"];
 
@@ -174,13 +176,13 @@ export default function MapSlotPlaceholder({
                     <div className="relative mt-4 flex flex-1 items-center justify-center">
                         <div className="relative mx-auto w-full max-w-[270px]">
                             <div
-                                className="grid grid-cols-9 gap-1"
+                                className="grid grid-cols-10 gap-1"
                                 role="img"
                                 aria-label={`Schematic tract map of Roxbury, Dorchester, and Mattapan showing ${mode} index`}
                             >
-                                {Array.from({ length: 7 * 9 }, (_, idx) => {
-                                    const row = Math.floor(idx / 9);
-                                    const col = idx % 9;
+                                {Array.from({ length: 7 * 10 }, (_, idx) => {
+                                    const row = Math.floor(idx / 10);
+                                    const col = idx % 10;
                                     const tile = SCHEMATIC_TILES.find(
                                         (t) => t.row === row && t.col === col
                                     );

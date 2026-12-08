@@ -141,7 +141,7 @@ export default function DashboardHeader({
                 <div className="flex items-center gap-3">
                     <div
                         aria-hidden
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-bhg-pink text-base font-extrabold tracking-tight text-white shadow-xs"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-bhg-pink text-base font-extrabold tracking-tight text-bhg-ink shadow-xs"
                     >
                         HG
                     </div>
@@ -172,7 +172,7 @@ export default function DashboardHeader({
                                     onClick={() => onSelectPlace(p)}
                                     className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
                                         active
-                                            ? "bg-bhg-pink text-white shadow-xs"
+                                            ? "bg-bhg-pink text-bhg-ink shadow-xs"
                                             : "text-neutral-600 hover:text-bhg-ink"
                                     }`}
                                 >
@@ -195,7 +195,7 @@ export default function DashboardHeader({
                     <div className="flex min-w-0 items-center gap-2.5">
                         <div
                             aria-hidden
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-bhg-pink text-sm font-extrabold tracking-tight text-white shadow-xs"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-bhg-pink text-sm font-extrabold tracking-tight text-bhg-ink shadow-xs"
                         >
                             HG
                         </div>
@@ -239,7 +239,7 @@ export default function DashboardHeader({
                                 onClick={() => onSelectArea(area.id)}
                                 className={`shrink-0 cursor-pointer rounded-full px-4 py-2 text-xs font-semibold transition ${
                                     active
-                                        ? "bg-bhg-pink text-white shadow-xs"
+                                        ? "bg-bhg-pink text-bhg-ink shadow-xs"
                                         : "border border-black/10 bg-white text-bhg-ink hover:border-bhg-pink/40"
                                 }`}
                             >
@@ -264,7 +264,7 @@ export default function DashboardHeader({
                                 onClick={() => onSelectPlace(p)}
                                 className={`flex-auto cursor-pointer whitespace-nowrap rounded-lg px-2 py-1.5 text-center text-xs font-semibold transition ${
                                     active
-                                        ? "bg-bhg-pink text-white shadow-xs"
+                                        ? "bg-bhg-pink text-bhg-ink shadow-xs"
                                         : "text-neutral-600 hover:text-bhg-ink"
                                 }`}
                             >
