@@ -19,7 +19,7 @@ export type FamilyOutcome = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function calendarDate(value: string | null): string | null {
+export function calendarDate(value: string | null): string | null {
     if (
         !value ||
         !/^\d{4}-\d{2}-\d{2}$/.test(value) ||

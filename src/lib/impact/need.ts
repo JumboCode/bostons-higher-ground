@@ -11,6 +11,8 @@ import {
     type GeoGeometryObjects,
 } from "d3";
 
+import { MAP_AREAS, type ImpactArea } from "./heatMapShared";
+
 import townShapes from "@/lib/geo/ma-towns.json";
 import { isNeighborhood } from "@/lib/impact/places";
 import { type DeployEnv, isProductionEnv } from "@/lib/impact/sampleGate";
@@ -95,4 +97,28 @@ export function averageNeed(metric: NeedMetric, places: string[]) {
     return values.length
         ? Math.round(values.reduce((a, b) => a + b, 0) / values.length)
         : null;
+}
+
+/** Stand-in annual baselines until the dashboard metric registry has real data. */
+export function sampleMapMetric(area: ImpactArea, year: number): NeedMetric {
+    const label = MAP_AREAS[area].need;
+    return {
+        ...SAMPLE_NEED,
+        key: area + "-" + year,
+        label,
+        shortLabel: label,
+        unit: area === "belonging" ? "" : "%",
+        valueFor(place) {
+            const base = sampleNeed(place);
+            return base === null
+                ? null
+                : Math.min(
+                      100,
+                      Math.max(
+                          0,
+                          base + noise([area, year, place].join("/"), 20)
+                      )
+                  );
+        },
+    };
 }

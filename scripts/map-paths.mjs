@@ -17,7 +17,7 @@ export const VIEWS = {
 const round1 = (n) => Math.round(n * 10) / 10;
 
 /** One view's paths, in the source file's feature order. */
-function project(shapes, { w, h, font }) {
+function project(shapes, { w, h, font }, tract) {
     const projection = geoMercator().fitExtent(
         [
             [10, 10],
@@ -30,21 +30,23 @@ function project(shapes, { w, h, font }) {
         w,
         h,
         font,
+        ...(tract && { tract817: path(tract) }),
         areas: shapes.features.map((f) => ({
             name: f.properties.name,
             d: path(f) ?? "",
             /** Label and circle anchor, in viewBox units. */
             centroid: path.centroid(f).map(round1),
             /** Area in square viewBox units; only compared against a label threshold. */
+            ...(tract && { bounds: path.bounds(f).flat().map(round1) }),
             size: Math.round(path.area(f)),
         })),
     };
 }
 
 /** { state, boston } path data for the two map views. */
-export function projectMapPaths(townShapes, neighborhoodShapes) {
+export function projectMapPaths(townShapes, neighborhoodShapes, tract) {
     return {
         state: project(townShapes, VIEWS.state),
-        boston: project(neighborhoodShapes, VIEWS.boston),
+        boston: project(neighborhoodShapes, VIEWS.boston, tract),
     };
 }
