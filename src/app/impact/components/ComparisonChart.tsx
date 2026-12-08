@@ -1,0 +1,178 @@
+"use client";
+
+import {
+    LIFE_STAGE_LABELS,
+    LIFE_STAGE_ORDER,
+} from "@/lib/impact/format";
+import type {
+    AreaConfig,
+    ImpactMetric,
+    LifeStage,
+    MetricValue,
+} from "@/lib/impact/metrics";
+
+type ComparisonChartProps = {
+    areaConfig: AreaConfig;
+    metrics: ImpactMetric[];
+    values: Record<string, MetricValue>;
+};
+
+type RowEntry = {
+    metric: ImpactMetric;
+    value: MetricValue;
+};
+
+function clampPct(n: number): number {
+    return Math.max(0, Math.min(100, n));
+}
+
+function ComparisonRow({ metric, value }: RowEntry) {
+    const baseline = value.baseline ?? null;
+    const network = value.network ?? null;
+    const benchmark = value.benchmark ?? null;
+    const sampleMark = value.sample ? " ◊" : "";
+
+    return (
+        <div className="grid grid-cols-[minmax(0,1.05fr)_minmax(0,1.15fr)_auto] items-center gap-3 py-1.5">
+            <div className="min-w-0">
+                <p className="text-xs font-semibold leading-tight text-bhg-ink">
+                    {metric.label}
+                </p>
+                <p className="mt-0.5 text-[10px] leading-snug text-neutral-500">
+                    {metric.caption}
+                </p>
+            </div>
+
+            <div
+                className="relative flex flex-col gap-1.5 py-0.5"
+                role="img"
+                aria-label={`${metric.label}: community baseline ${baseline ?? "unavailable"}%, network participants ${network ?? "unavailable"}%${benchmark != null ? `, benchmark ${benchmark}%` : ""}`}
+            >
+                {/* Community baseline bar (pink) */}
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-bhg-canvas">
+                    {baseline != null && (
+                        <div
+                            className="h-full rounded-full bg-bhg-pink transition-all"
+                            style={{ width: `${clampPct(baseline)}%` }}
+                        />
+                    )}
+                </div>
+
+                {/* Network participants bar (teal) */}
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-bhg-canvas">
+                    {network != null && (
+                        <div
+                            className="h-full rounded-full bg-bhg-teal transition-all"
+                            style={{ width: `${clampPct(network)}%` }}
+                        />
+                    )}
+                </div>
+
+                {/* Benchmark tick (near-black) */}
+                {benchmark != null && (
+                    <span
+                        title={
+                            value.benchmarkLabel ?? `Benchmark: ${benchmark}%`
+                        }
+                        aria-hidden
+                        className="pointer-events-none absolute top-0 bottom-0 w-0.5 -translate-x-1/2 rounded-full bg-bhg-ink"
+                        style={{ left: `${clampPct(benchmark)}%` }}
+                    />
+                )}
+            </div>
+
+            <div className="flex w-14 flex-col items-end gap-0.5 text-right text-[11px] font-bold tabular-nums">
+                <span className="leading-tight text-bhg-pink">
+                    {baseline != null
+                        ? `${Math.round(baseline)}%${sampleMark}`
+                        : "—"}
+                </span>
+                <span className="leading-tight text-bhg-teal-dark">
+                    {network != null
+                        ? `${Math.round(network)}%${sampleMark}`
+                        : "—"}
+                </span>
+            </div>
+        </div>
+    );
+}
+
+export default function ComparisonChart({
+    areaConfig,
+    metrics,
+    values,
+}: ComparisonChartProps) {
+    const entries: RowEntry[] = metrics
+        .map((metric) => ({ metric, value: values[metric.id] }))
+        .filter(
+            (e): e is RowEntry =>
+                Boolean(e.value) &&
+                (e.value.baseline != null || e.value.network != null)
+        );
+
+    const hasLifeStages = entries.some((e) => e.metric.lifeStage != null);
+
+    return (
+        <section
+            aria-label="Community baseline vs. network participants"
+            className="flex flex-col rounded-2xl border border-black/5 bg-white p-4 shadow-xs"
+        >
+            <div>
+                <h2 className="text-sm font-extrabold tracking-tight text-bhg-ink">
+                    Community baseline vs. network participants
+                </h2>
+                <p className="mt-0.5 text-[11px] text-neutral-500">
+                    Share meeting each goal, %
+                </p>
+            </div>
+
+            {entries.length === 0 ? (
+                <div className="mt-4 flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-black/10 bg-bhg-canvas/60 px-4 py-10 text-center">
+                    <p className="text-xs font-semibold text-bhg-ink">
+                        No comparison data yet
+                    </p>
+                    <p className="mt-1 max-w-xs text-[11px] text-neutral-500">
+                        {areaConfig.metricStatus === "needsDefinition"
+                            ? `Outcome measures for ${areaConfig.name} still need definition with BHG partners.`
+                            : `Baseline and participant comparisons for ${areaConfig.name} will appear here once published.`}
+                    </p>
+                </div>
+            ) : hasLifeStages ? (
+                <div className="mt-3 flex flex-col gap-3">
+                    {LIFE_STAGE_ORDER.map((stage: LifeStage) => {
+                        const group = entries.filter(
+                            (e) => e.metric.lifeStage === stage
+                        );
+                        if (group.length === 0) return null;
+                        return (
+                            <div key={stage}>
+                                <p className="mb-1 text-[10px] font-bold tracking-wider text-bhg-pink uppercase">
+                                    {LIFE_STAGE_LABELS[stage]}
+                                </p>
+                                <div className="divide-y divide-black/5">
+                                    {group.map((entry) => (
+                                        <ComparisonRow
+                                            key={entry.metric.id}
+                                            metric={entry.metric}
+                                            value={entry.value}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            ) : (
+                <div className="mt-3 divide-y divide-black/5">
+                    {entries.map((entry) => (
+                        <ComparisonRow
+                            key={entry.metric.id}
+                            metric={entry.metric}
+                            value={entry.value}
+                        />
+                    ))}
+                </div>
+            )}
+        </section>
+    );
+}

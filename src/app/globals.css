@@ -19,6 +19,12 @@
     --color-bhg-gray-300:   #2D2D2D;  /* dark gray */
     --color-bhg-error:      #D9534F;  /* error/alert */
     --color-bhg-success:    #4CAF50;  /* success */
+    /* Village Promise /impact dashboard tokens (no blue) */
+    --color-bhg-canvas:     #FAF5F4;  /* warm off-white page background */
+    --color-bhg-teal-light: #85CFCA;  /* soft mint / low dosage bar */
+    --color-bhg-teal:       #2E9B92;  /* network participants / mid dosage */
+    --color-bhg-teal-dark:  #1A6E68;  /* high dosage / readable teal text */
+    --color-bhg-ink:        #1F2428;  /* longitudinal accent & benchmark tick */
 }
 
 @custom-variant dark (&:is(.dark *));
