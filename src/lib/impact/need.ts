@@ -13,6 +13,7 @@ import {
 
 import townShapes from "@/lib/geo/ma-towns.json";
 import { isNeighborhood } from "@/lib/impact/places";
+import { type DeployEnv, isProductionEnv } from "@/lib/impact/sampleGate";
 
 type Shapes = ExtendedFeatureCollection<
     ExtendedFeature<GeoGeometryObjects, { name: string }>
@@ -81,12 +82,9 @@ export const SAMPLE_NEED: NeedMetric = {
  */
 export function publicNeedMetric(
     metric: NeedMetric,
-    env: { VERCEL_ENV?: string; NODE_ENV?: string } = process.env
+    env: DeployEnv = process.env
 ): NeedMetric | null {
-    const deployment =
-        env.VERCEL_ENV ??
-        (env.NODE_ENV === "production" ? "production" : "development");
-    return metric.isSample && deployment === "production" ? null : metric;
+    return metric.isSample && isProductionEnv(env) ? null : metric;
 }
 
 /** Rounded average of a metric over places that have a value. */
