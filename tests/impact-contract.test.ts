@@ -8,7 +8,7 @@ import {
     getKpiMetricsForArea,
     IMPACT_LAYERS,
     IMPACT_METRICS,
-    type ImpactDashboardPayload,
+    type RawImpactDashboardPayload,
 } from "../src/lib/impact/metrics";
 import {
     DEFAULT_AREA,
@@ -185,10 +185,9 @@ test("sample gate strips all sample values in production and preserves real data
     );
     assert.deepEqual(Object.keys(gatedValues), ["housing.outcome"]);
 
-    const payload: ImpactDashboardPayload = {
+    const payload: RawImpactDashboardPayload = {
         query: DEFAULT_IMPACT_QUERY,
         availableYears: ["2026"],
-        hasSampleData: true,
         promise: {
             currentCount: 1240,
             goal: 10000,

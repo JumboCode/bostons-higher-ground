@@ -7,6 +7,9 @@
 // passes it through `gateDashboardPayload` (sampleGate.ts) before rendering.
 
 import type { Area, ImpactDashboardQuery, PlaceFilter } from "./query";
+import type { ImpactDashboardPayload } from "./sampleGate";
+
+export type { ImpactDashboardPayload };
 
 export const IMPACT_LAYERS = [
     "baseline",
@@ -194,15 +197,13 @@ export type ImpactMapSlotProps = {
 };
 
 /**
- * Complete server-computed payload handed from `src/app/impact/page.tsx` to
- * client dashboard components. Every sample-bearing field is gated through
- * `gateDashboardPayload` before serialization.
+ * Ungated server-computed dashboard payload assembled by data loaders (#129).
+ * Pass this through `gateDashboardPayload` (sampleGate.ts) to produce the
+ * `ImpactDashboardPayload` accepted by UI components.
  */
-export type ImpactDashboardPayload = {
+export type RawImpactDashboardPayload = {
     query: ImpactDashboardQuery;
     availableYears: string[];
-    /** True if any rendered figure (promise, metric, dosage, or map) is sample data. */
-    hasSampleData: boolean;
     promise: PromiseProgress | null;
     /** Keyed by `ImpactMetric.id`. */
     values: Record<string, MetricValue>;
