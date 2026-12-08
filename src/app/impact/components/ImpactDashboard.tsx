@@ -60,6 +60,7 @@ export default function ImpactDashboard({ payload }: ImpactDashboardProps) {
 
     const handleSelectArea = (area: Area) => navigate({ area });
     const handleSelectPlace = (place: PlaceFilter) => navigate({ place });
+    const handleSelectYear = (year: string) => navigate({ year });
 
     const areaConfig = getAreaConfig(payload.query.area);
     const kpiMetrics = getKpiMetricsForArea(payload.query.area);
@@ -76,10 +77,12 @@ export default function ImpactDashboard({ payload }: ImpactDashboardProps) {
         >
             <DashboardHeader
                 query={optimisticQuery}
+                availableYears={payload.availableYears}
                 promise={payload.promise}
                 hasSampleData={payload.hasSampleData}
                 onSelectArea={handleSelectArea}
                 onSelectPlace={handleSelectPlace}
+                onSelectYear={handleSelectYear}
             />
 
             {/* Desktop layout (PDF page 1): left rail + 5 KPIs + 3 panels + footer strip */}

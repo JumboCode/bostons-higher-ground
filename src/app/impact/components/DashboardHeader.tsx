@@ -11,13 +11,13 @@ import {
 
 type DashboardHeaderProps = {
     query: ImpactDashboardQuery;
+    availableYears: string[];
     promise: PromiseProgress | null;
     hasSampleData: boolean;
     onSelectArea: (area: Area) => void;
     onSelectPlace: (place: PlaceFilter) => void;
+    onSelectYear: (year: string) => void;
 };
-
-const VISIBLE_PLACES = IMPACT_PLACES.filter((p) => p !== "Massachusetts");
 
 /**
  * Village Promise 2035 north-star card.
@@ -89,12 +89,50 @@ export function VillagePromiseCard({
     );
 }
 
+function YearSelect({
+    year,
+    availableYears,
+    onSelectYear,
+    compact = false,
+}: {
+    year: string;
+    availableYears: string[];
+    onSelectYear: (year: string) => void;
+    compact?: boolean;
+}) {
+    return (
+        <label
+            className={`inline-flex shrink-0 items-center rounded-full border border-black/10 bg-white shadow-xs transition hover:border-bhg-pink/50 focus-within:ring-2 focus-within:ring-bhg-pink ${
+                compact ? "px-2.5 py-1" : "px-3.5 py-1.5"
+            }`}
+        >
+            <span className="sr-only">Year</span>
+            <select
+                aria-label="Year"
+                value={year}
+                onChange={(e) => onSelectYear(e.currentTarget.value)}
+                className={`cursor-pointer bg-transparent pr-0.5 font-semibold text-bhg-ink focus:outline-none ${
+                    compact ? "text-[11px]" : "text-xs"
+                }`}
+            >
+                {availableYears.map((y) => (
+                    <option key={y} value={y}>
+                        {y}
+                    </option>
+                ))}
+            </select>
+        </label>
+    );
+}
+
 export default function DashboardHeader({
     query,
+    availableYears,
     promise,
     hasSampleData,
     onSelectArea,
     onSelectPlace,
+    onSelectYear,
 }: DashboardHeaderProps) {
     return (
         <header className="w-full">
@@ -124,7 +162,7 @@ export default function DashboardHeader({
                         aria-label="Neighborhood filter"
                         className="inline-flex items-center gap-0.5 rounded-full border border-black/5 bg-white p-1 shadow-xs"
                     >
-                        {VISIBLE_PLACES.map((p) => {
+                        {IMPACT_PLACES.map((p) => {
                             const active = query.place === p;
                             return (
                                 <button
@@ -143,6 +181,11 @@ export default function DashboardHeader({
                             );
                         })}
                     </nav>
+                    <YearSelect
+                        year={query.year}
+                        availableYears={availableYears}
+                        onSelectYear={onSelectYear}
+                    />
                 </div>
             </div>
 
@@ -166,11 +209,19 @@ export default function DashboardHeader({
                         </div>
                     </div>
 
-                    {hasSampleData && (
-                        <span className="shrink-0 whitespace-nowrap rounded-full bg-bhg-yellow px-3 py-1 text-xs font-bold text-bhg-ink shadow-xs">
-                            Sample data
-                        </span>
-                    )}
+                    <div className="flex shrink-0 items-center gap-1.5">
+                        {hasSampleData && (
+                            <span className="whitespace-nowrap rounded-full bg-bhg-yellow px-2.5 py-1 text-[11px] font-bold text-bhg-ink shadow-xs">
+                                Sample data
+                            </span>
+                        )}
+                        <YearSelect
+                            year={query.year}
+                            availableYears={availableYears}
+                            onSelectYear={onSelectYear}
+                            compact
+                        />
+                    </div>
                 </div>
 
                 {/* Horizontally scrolling impact area pills */}
@@ -198,12 +249,12 @@ export default function DashboardHeader({
                     })}
                 </nav>
 
-                {/* Neighborhood segmented control */}
+                {/* Neighborhood segmented control (Massachusetts last) */}
                 <nav
                     aria-label="Neighborhood filter"
-                    className="grid grid-cols-4 gap-0.5 rounded-xl border border-black/10 bg-white p-1 shadow-xs"
+                    className="flex items-center justify-between gap-0.5 rounded-xl border border-black/10 bg-white p-1 shadow-xs"
                 >
-                    {VISIBLE_PLACES.map((p) => {
+                    {IMPACT_PLACES.map((p) => {
                         const active = query.place === p;
                         return (
                             <button
@@ -211,7 +262,7 @@ export default function DashboardHeader({
                                 type="button"
                                 aria-pressed={active}
                                 onClick={() => onSelectPlace(p)}
-                                className={`cursor-pointer whitespace-nowrap rounded-lg px-2 py-1.5 text-center text-xs font-semibold transition ${
+                                className={`flex-auto cursor-pointer whitespace-nowrap rounded-lg px-2 py-1.5 text-center text-xs font-semibold transition ${
                                     active
                                         ? "bg-bhg-pink text-bhg-ink shadow-xs"
                                         : "text-neutral-600 hover:text-bhg-ink"
