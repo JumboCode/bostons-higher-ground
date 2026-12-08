@@ -120,14 +120,9 @@ export default function MapSlotPlaceholder({
             className="flex flex-col rounded-2xl border border-black/5 bg-white p-4 shadow-xs"
         >
             <div className="flex items-start justify-between gap-2">
-                <div>
-                    <h2 className="text-sm font-extrabold tracking-tight text-bhg-ink">
-                        Where need is highest
-                    </h2>
-                    <p className="mt-0.5 text-[11px] text-neutral-500">
-                        {areaConfig.name} · index by tract
-                    </p>
-                </div>
+                <h2 className="text-sm font-extrabold tracking-tight text-bhg-ink">
+                    Where need is highest
+                </h2>
                 {hasSample && (
                     <span className="shrink-0 text-[10px] font-medium text-neutral-500">
                         ◊ sample
@@ -251,8 +246,8 @@ export default function MapSlotPlaceholder({
                             <span>Higher</span>
                         </div>
                         <p className="mt-2 text-[10px] leading-relaxed text-neutral-500">
-                            Outlined tile is Census Tract 817, the core focus
-                            area. Schematic tiles, not to scale.
+                            Outlined tile is Census Tract 817. Schematic, not to
+                            scale.
                         </p>
                     </div>
                 </>
