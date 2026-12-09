@@ -20,6 +20,8 @@ import {
 } from "./metrics";
 import {
     housingReachByNeighborhood,
+    housingReachByTown,
+    participantsByTown,
     housingYearStats,
     participantStats,
     type BreakdownItem,
@@ -472,12 +474,42 @@ const MAP_NEED: Partial<Record<Area, { series: SeriesId; invert?: boolean }>> = 
     health: { series: "acs.uninsured" },
 };
 
+/** Statewide map: BHG reach by town (no town-level need source yet). */
+function buildStateMapData(
+    q: ImpactDashboardQuery,
+    year: number,
+    inputs: ImpactDataInputs
+): MapNeighborhoodDatum[] {
+    const basis = inputs.basis ?? YEAR_BASIS;
+    const byTown =
+        q.area === "housing" && inputs.housing
+            ? housingReachByTown(inputs.housing, year, inputs.today, basis)
+            : q.area === "learning" && inputs.education
+              ? participantsByTown(inputs.education)
+              : {};
+    const reachLabel =
+        q.area === "housing"
+            ? `Families served through ${year} (cumulative)`
+            : q.area === "learning"
+              ? "BHG students on file"
+              : undefined;
+    return Object.entries(byTown).map(([town, r]) => ({
+        place: town,
+        baseline: null,
+        network: r.value,
+        suppressed: r.suppressed,
+        sample: false,
+        reachLabel,
+    }));
+}
+
 function buildMapData(
     q: ImpactDashboardQuery,
     year: number,
     inputs: ImpactDataInputs
 ): MapNeighborhoodDatum[] {
     const basis = inputs.basis ?? YEAR_BASIS;
+    if (q.place === "Massachusetts") return buildStateMapData(q, year, inputs);
     const need = MAP_NEED[q.area];
     const reach =
         q.area === "housing" && inputs.housing

@@ -222,6 +222,28 @@ export function housingReachByNeighborhood(
     return out;
 }
 
+/** Housing reach per Massachusetts town (statewide map), cumulative through `year`. */
+export function housingReachByTown(
+    rows: readonly NetworkHousingRow[],
+    year: number,
+    today: string,
+    basis: YearBasis = YEAR_BASIS
+): Record<string, SafeCount> {
+    const end = minDate(yearRange(year, basis).end, today);
+    const valid = (d: string | null | undefined) =>
+        d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today ? d : null;
+    const counts = new Map<string, number>();
+    for (const f of familiesIn(rows, "Massachusetts")) {
+        const joined = valid(f.intakeDate) ?? valid(f.dateHoused);
+        const town = placeOf(f.city ?? null, f.zipCode ?? null).town;
+        if (!town || !joined || joined > end) continue;
+        counts.set(town, (counts.get(town) ?? 0) + 1);
+    }
+    return Object.fromEntries(
+        [...counts].map(([town, n]) => [town, safeCount(n)])
+    );
+}
+
 export type EducationRowsInput = {
     students: StudentRecord[];
     attendance: AttendanceRecord[];
@@ -260,4 +282,18 @@ export function participantStats(
         students: safeCount(students.length),
         attending90: safeShare(regular, averages.length),
     };
+}
+
+/** BHG students per Massachusetts town (statewide map). */
+export function participantsByTown(
+    education: EducationRowsInput
+): Record<string, SafeCount> {
+    const counts = new Map<string, number>();
+    for (const s of currentStudents(education.students)) {
+        const town = placeOf(s.city, s.zip).town;
+        if (town) counts.set(town, (counts.get(town) ?? 0) + 1);
+    }
+    return Object.fromEntries(
+        [...counts].map(([town, n]) => [town, safeCount(n)])
+    );
 }

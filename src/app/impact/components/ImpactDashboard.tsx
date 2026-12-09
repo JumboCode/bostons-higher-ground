@@ -26,7 +26,7 @@ import DetailMetrics from "./DetailMetrics";
 import DosageChart from "./DosageChart";
 import FooterStrip from "./FooterStrip";
 import KpiCard from "./KpiCard";
-import MapSlotPlaceholder from "./MapSlotPlaceholder";
+import MapPanel from "./MapPanel";
 import MobileTabBar from "./MobileTabBar";
 import SourcesSection from "./SourcesSection";
 
@@ -116,7 +116,7 @@ export default function ImpactDashboard({ payload }: ImpactDashboardProps) {
 
                     <div className="grid grid-cols-12 gap-4">
                         <div className="col-span-4 flex flex-col [&>*]:flex-1">
-                            <MapSlotPlaceholder
+                            <MapPanel
                                 area={payload.query.area}
                                 place={payload.query.place}
                                 year={payload.query.year}
@@ -161,7 +161,7 @@ export default function ImpactDashboard({ payload }: ImpactDashboardProps) {
                 )}
 
                 {mobileLayer === "baseline" && (
-                    <MapSlotPlaceholder
+                    <MapPanel
                         key="mobile-map-need"
                         area={payload.query.area}
                         place={payload.query.place}
@@ -174,7 +174,7 @@ export default function ImpactDashboard({ payload }: ImpactDashboardProps) {
 
                 {mobileLayer === "reach" && (
                     <>
-                        <MapSlotPlaceholder
+                        <MapPanel
                             key="mobile-map-reach"
                             area={payload.query.area}
                             place={payload.query.place}

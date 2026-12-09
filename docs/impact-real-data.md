@@ -89,3 +89,16 @@ see `docs/public-impact-data.md`).
   contract); **Massachusetts = every BHG family**.
 - Village Promise count, dosage, SAYO and the 212-children reach figure stay
   sample until BHG confirms their source.
+
+## Map (heat map in HG colors)
+
+The map panel (`MapPanel.tsx`) draws Alex's geographic `ImpactMap` instead of the
+schematic tiles. All three layers (Need, Reach, Gap) use the one HG ramp
+`#FBD9E0 → #86203A` with a single Lower ↔ Higher legend; there is no blue need
+ramp or bivariate key (issue #128). It is Boston-first (the three focus
+neighborhoods, zoomed in; a selected neighborhood zooms further) and switches to
+the statewide town map for "Massachusetts" (reach by town only; no town-level
+need source yet). Values come from the same payload as the KPIs, so area, place
+and year all drive it, and Reach is cumulative through the selected year.
+Places with 1–9 families get a hollow berry ring, no color and no number, and
+never feed Gap. Layer math lives in `src/lib/impact/mapLayers.ts` (tested).
