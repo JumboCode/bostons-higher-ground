@@ -3,7 +3,7 @@
 // Interactive shell around the map: layer toggle, filters, legend,
 // hover card and the infographic stats column. All numbers arrive pre-aggregated
 // (and privacy-suppressed) from page.tsx. Layer switching is client-only (URL via
-// history.replaceState); place/timeframe changes router.replace so the server
+// history.replaceState); place/year changes router.replace so the server
 // recomputes stats without a full page reload.
 
 import { ArrowLeft, Layers, X } from "lucide-react";
@@ -118,11 +118,11 @@ export default function ImpactExplorer({
     view,
     neighborhoods,
     place,
-    timeframe,
+    year,
     initialLayer,
     areas,
     placeOptions,
-    timeframes,
+    years,
     needEnabled,
     needIsSample,
     minGroupSize,
@@ -133,11 +133,11 @@ export default function ImpactExplorer({
     view: MapView;
     neighborhoods: string[];
     place: string;
-    timeframe: string;
+    year: string;
     initialLayer: Layer;
     areas: MapArea[];
     placeOptions: SelectItem[];
-    timeframes: { value: string; label: string }[];
+    years: { value: string; label: string }[];
     /** false hides everything about the need layer (e.g. sample data in production). */
     needEnabled: boolean;
     needIsSample: boolean;
@@ -153,7 +153,7 @@ export default function ImpactExplorer({
     const router = useRouter();
     const [pending, startTransition] = useTransition();
     // Show the new selection immediately while the server recomputes.
-    const [shown, setShown] = useOptimistic({ place, timeframe });
+    const [shown, setShown] = useOptimistic({ place, year });
     const [layer, setLayer] = useState<Layer>(initialLayer);
     const [card, setCard] = useState<Card | null>(null);
     const [legendOpen, setLegendOpen] = useState(false);
@@ -169,20 +169,20 @@ export default function ImpactExplorer({
     const url = (q: URLSearchParams) =>
         `${window.location.pathname}${q.size ? `?${q}` : ""}`;
 
-    function go(next: { place?: string; timeframe?: string }) {
+    function go(next: { place?: string; year?: string }) {
         const p = next.place ?? shown.place;
-        const t = next.timeframe ?? shown.timeframe;
+        const t = next.year ?? shown.year;
         const q = new URLSearchParams(window.location.search);
         if (p === ALL) q.delete("town");
         else q.set("town", p);
-        if (t === "allTime") q.delete("timeframe");
-        else q.set("timeframe", t);
+        if (t === years[0]?.value) q.delete("year");
+        else q.set("year", t);
         // Clear it for a same-view click, so a drill-down superseded before the
         // server answered (Boston, then straight back) doesn't animate again.
         setLeaving(viewOf(p) !== view ? view : null);
         setCard(null);
         startTransition(() => {
-            setShown({ place: p, timeframe: t });
+            setShown({ place: p, year: t });
             router.replace(url(q), { scroll: false });
         });
     }
@@ -256,8 +256,8 @@ export default function ImpactExplorer({
     const statsCol = `flex flex-col gap-4 transition-opacity ${pending ? "opacity-60" : ""}`;
     const selectPlace = (name: string) => go({ place: name });
     const [housing, ...rest] = sections;
-    const timeframeLabel =
-        timeframes.find((t) => t.value === shown.timeframe)?.label ?? "";
+    const yearLabel =
+        years.find((t) => t.value === shown.year)?.label ?? "";
 
     const filters = (
         <div className="flex gap-2">
@@ -268,10 +268,10 @@ export default function ImpactExplorer({
                 onChange={(v) => go({ place: v })}
             />
             <FilterSelect
-                label="Time period"
-                value={shown.timeframe}
-                options={timeframes}
-                onChange={(v) => go({ timeframe: v })}
+                label="Year"
+                value={shown.year}
+                options={years}
+                onChange={(v) => go({ year: v })}
             />
         </div>
     );
@@ -298,7 +298,7 @@ export default function ImpactExplorer({
                                 : shown.place}
                             <span className="font-normal text-gray-600">
                                 {" "}
-                                · {timeframeLabel}
+                                · {yearLabel}
                             </span>
                         </p>
                         {shown.place !== ALL && (

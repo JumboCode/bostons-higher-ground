@@ -22,7 +22,6 @@ import {
     type StudentRecord,
 } from "@/lib/chart-definitions";
 import { canonicalFamilies } from "@/lib/family-metrics";
-import type { Timeframe } from "@/lib/filterStore";
 
 import { ALL, BOSTON, type MapArea, type MapView } from "./mapShared";
 import { averageNeed, type NeedMetric } from "./need";
@@ -34,12 +33,22 @@ import {
     type Place,
 } from "./places";
 import type { StatRow, StatSection } from "./stats";
+import { EARLIEST_YEAR, yearRange } from "./years";
 
-export const TIMEFRAMES: { value: Timeframe; label: string }[] = [
-    { value: "allTime", label: "All time" },
-    { value: "pastTwoYears", label: "Past 2 years" },
-    { value: "thisFY", label: "This fiscal year" },
-];
+/**
+ * #129: the Year filter replaced TIMEFRAMES (all time / past two years / this
+ * fiscal year). A valid year (housing data starts in 2018) limits the housing
+ * figures to that reporting year (calendar or fiscal: see years.ts); anything
+ * else means all years.
+ */
+export function parseYear(raw: string | undefined, today = new Date()) {
+    const year = Number(raw);
+    return /^\d{4}$/.test(raw ?? "") &&
+        year >= EARLIEST_YEAR.housing &&
+        year <= today.getFullYear() + 1
+        ? year
+        : null;
+}
 /** "Housed within 6 months". */
 const FAST_DAYS = 183;
 /** Under a suppressed BHG figure. */
@@ -89,13 +98,13 @@ export function currentStudents<T extends StudentRecord>(rows: T[]) {
 }
 
 /** Filter link for a map area or bar. Layer is client-only, so it's left out. */
-export function impactHref(place: string, timeframe: Timeframe) {
+export function impactHref(place: string, year: number | null) {
     const q = new URLSearchParams({ town: place });
-    if (timeframe !== "allTime") q.set("timeframe", timeframe);
+    if (year !== null) q.set("year", String(year));
     return `/impact?${q}`;
 }
 
-export type ImpactQuery = { town?: string; timeframe?: string };
+export type ImpactQuery = { town?: string; year?: string };
 export type EducationRows = {
     students: StudentRecord[];
     attendance: AttendanceRecord[];
@@ -128,8 +137,8 @@ export function buildImpactView(
     // Untrusted URL input: anything unknown falls back to the default.
     const selectable = new Set([...mapped, ...otherPlaces]);
     const place = selectable.has(query.town ?? "") ? query.town! : ALL;
-    const timeframe =
-        TIMEFRAMES.find((t) => t.value === query.timeframe)?.value ?? "allTime";
+    const year = parseYear(query.year);
+    const range = year === null ? null : yearRange(year);
 
     const selectedHood = place !== ALL && isNeighborhood(place);
     const view: MapView = place === BOSTON || selectedHood ? "boston" : "state";
@@ -141,7 +150,13 @@ export function buildImpactView(
     const filters: ChartFilters = {
         selectedLocations: [],
         selectedSchools: [],
-        timeframe,
+        timeframe: range ? "custom" : "allTime",
+        customRange: range
+            ? {
+                  from: new Date(`${range.start}T00:00:00`),
+                  to: new Date(`${range.end}T23:59:59.999`),
+              }
+            : undefined,
     };
     // filterCommonRecords returns the same objects, so a Set keeps our place
     // fields. Families are then merged from their in-window records only (as
@@ -186,7 +201,7 @@ export function buildImpactView(
             // Big enough, but everyone else isn't: no number, no circle.
             impactHidden: impactPct === null && n >= MIN_GROUP_SIZE,
             need: needValue,
-            href: clickable ? impactHref(name, timeframe) : null,
+            href: clickable ? impactHref(name, year) : null,
         };
     });
     const shareOf =
@@ -207,7 +222,7 @@ export function buildImpactView(
         .slice(0, 5)
         .map((a) => ({ name: a.place, pct: a.impactPct!, need: a.need }));
 
-    // ---- Education (no dates on student rows, so timeframe doesn't apply) --
+    // ---- Education (no dates on student rows, so the year doesn't apply) --
     const areaStudents = students.filter(inArea);
     const studentIds = new Set(areaStudents.map((s) => s.studentId));
     // One figure per student: average ADA across their attendance rows.
@@ -327,8 +342,8 @@ export function buildImpactView(
         { title: "Housing", rows: housingRows },
         {
             title: "Education",
-            // Student rows carry no dates, so the time period can't apply.
-            note: "All years · not filtered by time period",
+            // Student rows carry no dates, so the year can't apply.
+            note: "All years · not filtered by year",
             chip: "All years",
             rows: [
                 impactMeter(
@@ -355,7 +370,7 @@ export function buildImpactView(
 
     return {
         place,
-        timeframe,
+        year,
         view,
         areas,
         shareOf,
