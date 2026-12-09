@@ -8,6 +8,7 @@ import {
     type ImpactDashboardQuery,
     type PlaceFilter,
 } from "@/lib/impact/query";
+import { yearLabel, YEAR_BASIS, type YearBasis } from "@/lib/impact/years";
 
 type DashboardHeaderProps = {
     query: ImpactDashboardQuery;
@@ -17,6 +18,8 @@ type DashboardHeaderProps = {
     onSelectArea: (area: Area) => void;
     onSelectPlace: (place: PlaceFilter) => void;
     onSelectYear: (year: string) => void;
+    /** #129: calendar or fiscal year labels. */
+    yearBasis?: YearBasis;
 };
 
 /**
@@ -94,11 +97,13 @@ function YearSelect({
     availableYears,
     onSelectYear,
     compact = false,
+    yearBasis = YEAR_BASIS,
 }: {
     year: string;
     availableYears: string[];
     onSelectYear: (year: string) => void;
     compact?: boolean;
+    yearBasis?: YearBasis;
 }) {
     return (
         <label
@@ -117,7 +122,7 @@ function YearSelect({
             >
                 {availableYears.map((y) => (
                     <option key={y} value={y}>
-                        {y}
+                        {yearLabel(y, yearBasis)}
                     </option>
                 ))}
             </select>
@@ -133,6 +138,7 @@ export default function DashboardHeader({
     onSelectArea,
     onSelectPlace,
     onSelectYear,
+    yearBasis,
 }: DashboardHeaderProps) {
     return (
         <header className="w-full">
@@ -185,6 +191,7 @@ export default function DashboardHeader({
                         year={query.year}
                         availableYears={availableYears}
                         onSelectYear={onSelectYear}
+                        yearBasis={yearBasis}
                     />
                 </div>
             </div>
@@ -219,6 +226,7 @@ export default function DashboardHeader({
                             year={query.year}
                             availableYears={availableYears}
                             onSelectYear={onSelectYear}
+                            yearBasis={yearBasis}
                             compact
                         />
                     </div>

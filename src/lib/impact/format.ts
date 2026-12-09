@@ -53,7 +53,10 @@ export function formatMetricNumber(
 
     switch (unit) {
         case "%":
-            return `${Math.round(value)}%`;
+            // Small rates keep one decimal (4.4% unemployment, not 4%).
+            return Math.abs(value) < 10 && !Number.isInteger(value)
+                ? `${value.toFixed(1)}%`
+                : `${Math.round(value)}%`;
         case "count":
             return Math.round(value).toLocaleString("en-US");
         case "days":
@@ -79,7 +82,22 @@ export function primaryKpiValue(
     return value.network ?? value.baseline ?? null;
 }
 
+/**
+ * "What year is this and what does it include?" (Nicole): the value's source
+ * year, what it covers, and the ACS 5-year range. Null for sample values.
+ */
+export function valueContext(value: MetricValue | undefined): string | null {
+    if (!value || value.sample) return null;
+    const parts = [value.asOfLabel, value.geography].filter(
+        (p): p is string => Boolean(p)
+    );
+    if (value.range) parts.push("5-year estimate, not compared year over year");
+    return parts.length ? parts.join(" · ") : null;
+}
+
 export type KpiDisplay = {
+    /** Source year and coverage line (#129), e.g. "MCAS 2026 · Boston Public Schools (district)". */
+    context: string | null;
     text: string;
     isEmpty: boolean;
     isSample: boolean;
@@ -104,6 +122,7 @@ export function resolveKpiDisplay(
             ? "Hidden for privacy (small group)"
             : (metric.emptyHint ?? metric.caption);
         return {
+            context: suppressed ? null : valueContext(value),
             text: "—",
             isEmpty: true,
             isSample: false,
@@ -114,6 +133,7 @@ export function resolveKpiDisplay(
     }
 
     return {
+        context: valueContext(value),
         text: formatMetricNumber(num, metric.unit, metric.scaleMax),
         isEmpty: false,
         isSample: Boolean(value?.sample),

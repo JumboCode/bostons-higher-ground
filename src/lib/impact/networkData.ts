@@ -1,0 +1,263 @@
+// BHG network figures for /impact by year and place (#129). Pure, server-only
+// (places.ts loads the map shapes); unit-tested in tests/impact-real-data.test.ts.
+//
+// Counting rules follow docs/public-impact-data.md:
+// - Families are distinct trimmed Family IDs (canonicalFamilies), placed by
+//   their current city/ZIP.
+// - "Housed" means a valid dateHoused, the same definition as
+//   getPublicImpactData(): only a dated housing can be placed in a year.
+//   (Open question for BHG: status "housed" without a date is not counted.)
+// - Counts of 1-9 are suppressed (null + suppressed: true); shares use
+//   publishablePct (both sides must clear MIN_GROUP_SIZE).
+// - Point-in-time figures use only the selected year; cumulative figures run
+//   through the end of the selected year (never past today).
+
+import {
+    MIN_GROUP_SIZE,
+    type AttendanceRecord,
+    type StudentRecord,
+} from "@/lib/chart-definitions";
+import { canonicalFamilies } from "@/lib/family-metrics";
+
+import { currentStudents, publishablePct } from "./aggregate";
+import { placeOf } from "./places";
+import { FOCUS_NEIGHBORHOODS, type PlaceFilter } from "./query";
+import { yearRange, type YearBasis, YEAR_BASIS } from "./years";
+
+export type NetworkHousingRow = {
+    familyId?: string | null;
+    intakeDate: string | null;
+    dateHoused: string | null;
+    currentStatus?: string | null;
+    sourceOfHousing?: string | null;
+    city?: string | null;
+    zipCode?: string | null;
+    school?: string | null;
+    studentCount?: number | null;
+};
+
+/** A published count: null with `suppressed` when 1..MIN_GROUP_SIZE-1. */
+export type SafeCount = { value: number | null; suppressed: boolean; n: number };
+
+export const safeCount = (n: number): SafeCount =>
+    n > 0 && n < MIN_GROUP_SIZE
+        ? { value: null, suppressed: true, n }
+        : { value: n, suppressed: false, n };
+
+export type SafeShare = {
+    value: number | null;
+    suppressed: boolean;
+    /** Denominator (group size) for the change-arrow privacy rule. */
+    n: number;
+};
+
+const safeShare = (part: number, whole: number): SafeShare => {
+    const value = whole > 0 ? publishablePct(part, whole) : null;
+    return { value, suppressed: whole > 0 && value === null, n: whole };
+};
+
+export type BreakdownItem = { label: string; pct: number };
+
+export type HousingYearStats = {
+    year: number;
+    /** Families served (intake, or housing if no intake) through year end. Cumulative. */
+    familiesServed: SafeCount;
+    /** Families with a housing date through year end. Cumulative. */
+    familiesHousedToDate: SafeCount;
+    /** Families first housed during the year. Point-in-time. */
+    familiesHousedInYear: SafeCount;
+    /** Of families who joined during the year, share housed by year end. Point-in-time. */
+    shareHoused: SafeShare;
+    /** Children (studentCount) in families housed through year end. Cumulative. */
+    studentsHoused: SafeCount;
+    /** Distinct schools of families served through year end. Cumulative. */
+    schoolsServed: SafeCount;
+    /** Shares by housing source among families housed through year end. */
+    housingSources: BreakdownItem[];
+};
+
+function inPlace(neighborhood: string | null, place: PlaceFilter) {
+    if (place === "Massachusetts") return true; // statewide: every BHG family
+    if (place === "all")
+        return (FOCUS_NEIGHBORHOODS as readonly string[]).includes(
+            neighborhood ?? ""
+        );
+    return neighborhood === place;
+}
+
+const minDate = (a: string, b: string) => (a < b ? a : b);
+
+/** Families in the selected place, one row each (earliest intake / housing). */
+export function familiesIn<T extends NetworkHousingRow>(
+    rows: readonly T[],
+    place: PlaceFilter
+) {
+    const families = canonicalFamilies(
+        rows.map((r) => ({
+            ...r,
+            familyId: r.familyId ?? undefined,
+        }))
+    );
+    return families.filter((f) =>
+        inPlace(placeOf(f.city ?? null, f.zipCode ?? null).neighborhood, place)
+    );
+}
+
+/** Housing figures for one place and year. `today` caps every window. */
+export function housingYearStats(
+    rows: readonly NetworkHousingRow[],
+    place: PlaceFilter,
+    year: number,
+    today: string,
+    basis: YearBasis = YEAR_BASIS
+): HousingYearStats {
+    const range = yearRange(year, basis);
+    const end = minDate(range.end, today);
+    const start = range.start;
+    const families = familiesIn(rows, place);
+
+    const valid = (d: string | null | undefined) =>
+        d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today ? d : null;
+    const housedOn = (f: (typeof families)[number]) => valid(f.dateHoused);
+    const joinedOn = (f: (typeof families)[number]) =>
+        valid(f.intakeDate) ?? housedOn(f);
+
+    const served = families.filter((f) => {
+        const d = joinedOn(f);
+        return d !== null && d <= end;
+    });
+    const housedToDate = families.filter((f) => {
+        const d = housedOn(f);
+        return d !== null && d <= end;
+    });
+    const housedInYear = housedToDate.filter((f) => housedOn(f)! >= start);
+    const joinedInYear = families.filter((f) => {
+        const d = valid(f.intakeDate);
+        return d !== null && d >= start && d <= end;
+    });
+    const joinedAndHoused = joinedInYear.filter((f) => {
+        const d = housedOn(f);
+        return d !== null && d <= end;
+    });
+
+    // School and student-count fields are empty in some syncs (Salesforce
+    // field mapping): report "no data", never a misleading 0.
+    const hasStudentCounts = rows.some((r) => r.studentCount != null);
+    const hasSchools = rows.some((r) => Boolean(r.school?.trim()));
+    const students = housedToDate.reduce(
+        (sum, f) => sum + (Number(f.studentCount) > 0 ? Number(f.studentCount) : 0),
+        0
+    );
+    const schools = new Set(
+        served.flatMap((f) => (f.school?.trim() ? [f.school.trim()] : []))
+    );
+
+    return {
+        year,
+        familiesServed: safeCount(served.length),
+        familiesHousedToDate: safeCount(housedToDate.length),
+        familiesHousedInYear: safeCount(housedInYear.length),
+        shareHoused: safeShare(joinedAndHoused.length, joinedInYear.length),
+        // Children are counted, but the group that could be revealed is the
+        // housed families behind them, so suppress on families too.
+        studentsHoused: !hasStudentCounts
+            ? { value: null, suppressed: false, n: housedToDate.length }
+            : housedToDate.length < MIN_GROUP_SIZE && housedToDate.length > 0
+              ? { value: null, suppressed: true, n: housedToDate.length }
+              : { ...safeCount(students), n: housedToDate.length },
+        schoolsServed: !hasSchools
+            ? { value: null, suppressed: false, n: served.length }
+            : served.length < MIN_GROUP_SIZE && served.length > 0
+              ? { value: null, suppressed: true, n: served.length }
+              : { ...safeCount(schools.size), n: served.length },
+        housingSources: sourceBreakdown(
+            housedToDate.map((f) => f.housedSource ?? f.sourceOfHousing ?? null)
+        ),
+    };
+}
+
+export const OTHER_SOURCES = "Smaller groups combined";
+
+/**
+ * Shares by category, each published only when it and everyone else clear
+ * MIN_GROUP_SIZE. Small categories are pooled into OTHER_SOURCES; when that
+ * pool is itself too small, the smallest shown category is folded in until it
+ * clears, so the hidden remainder can't be inferred from 100% minus the rest.
+ */
+export function sourceBreakdown(values: (string | null)[]): BreakdownItem[] {
+    const total = values.length;
+    if (total < MIN_GROUP_SIZE) return [];
+    const counts = new Map<string, number>();
+    for (const v of values) {
+        const key = v?.trim() || "Not recorded";
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const shown = [...counts.entries()]
+        .filter(([, n]) => publishablePct(n, total) !== null)
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    let other = total - shown.reduce((s, [, n]) => s + n, 0);
+    while (other > 0 && other < MIN_GROUP_SIZE && shown.length > 0) {
+        other += shown.pop()![1];
+    }
+    if (other > 0 && publishablePct(other, total) === null) return [];
+    const items = shown.map(([label, n]) => ({
+        label,
+        pct: publishablePct(n, total)!,
+    }));
+    if (other > 0)
+        items.push({ label: OTHER_SOURCES, pct: publishablePct(other, total)! });
+    return items;
+}
+
+/** Housing reach per focus neighborhood, cumulative through `year` (map Reach). */
+export function housingReachByNeighborhood(
+    rows: readonly NetworkHousingRow[],
+    year: number,
+    today: string,
+    basis: YearBasis = YEAR_BASIS
+): Record<(typeof FOCUS_NEIGHBORHOODS)[number], SafeCount> {
+    const out = {} as Record<(typeof FOCUS_NEIGHBORHOODS)[number], SafeCount>;
+    for (const hood of FOCUS_NEIGHBORHOODS)
+        out[hood] = housingYearStats(rows, hood, year, today, basis).familiesServed;
+    return out;
+}
+
+export type EducationRowsInput = {
+    students: StudentRecord[];
+    attendance: AttendanceRecord[];
+};
+
+export type ParticipantStats = {
+    /** Distinct BHG students on file (education rows carry no dates). */
+    students: SafeCount;
+    /** Share of BHG students with average daily attendance >= 90%. */
+    attending90: SafeShare;
+};
+
+/** BHG participants from the existing education tables, for a place. */
+export function participantStats(
+    education: EducationRowsInput,
+    place: PlaceFilter
+): ParticipantStats {
+    const students = currentStudents(education.students).filter((s) =>
+        inPlace(placeOf(s.city, s.zip).neighborhood, place)
+    );
+    const ids = new Set(students.map((s) => s.studentId));
+    const adaByStudent = new Map<number, number[]>();
+    for (const a of education.attendance) {
+        const ada = Number(a.ada);
+        if (!ids.has(a.studentId) || !Number.isFinite(ada)) continue;
+        adaByStudent.set(a.studentId, [
+            ...(adaByStudent.get(a.studentId) ?? []),
+            ada,
+        ]);
+    }
+    const averages = [...adaByStudent.values()].map(
+        (v) => v.reduce((s, n) => s + n, 0) / v.length
+    );
+    const regular = averages.filter((ada) => ada >= 0.9).length;
+    return {
+        students: safeCount(students.length),
+        attending90: safeShare(regular, averages.length),
+    };
+}

@@ -5,6 +5,7 @@ import { useState } from "react";
 import {
     getAreaConfig,
     type ImpactMapSlotProps,
+    type MapNeighborhoodDatum,
 } from "@/lib/impact/metrics";
 import type { PlaceFilter } from "@/lib/impact/query";
 
@@ -87,6 +88,51 @@ const NEED_COLORS = ["#F9D2DA", "#EA8B9F", "#DC5B77", "#BE3458", "#931D40"];
 const REACH_COLORS = ["#E0F7F4", "#B2E4DF", "#7DCAC3", "#3D9E96", "#1A6E68"];
 const GAP_COLORS = ["#FFF3D1", "#FDE19D", "#F5CB6A", "#DF7E7A", "#B83B57"];
 
+/** Spread values over the ramp: lowest -> 0, highest -> 4 (all equal -> 2). */
+function bucket(value: number, all: number[]): number {
+    const lo = Math.min(...all);
+    const hi = Math.max(...all);
+    if (hi === lo) return 2;
+    return Math.round(((value - lo) / (hi - lo)) * 4);
+}
+
+/** Rank among the neighborhoods with a value, 0 (lowest) to 1 (highest). */
+function percentile(value: number, all: number[]): number {
+    if (all.length < 2) return 0.5;
+    return all.filter((v) => v < value).length / (all.length - 1);
+}
+
+/**
+ * #129: per-neighborhood values for each layer from the server payload.
+ * Need = the area's community baseline for that year; Reach = BHG families /
+ * students (cumulative through the selected year), never a suppressed count;
+ * Gap = need percentile minus reach percentile across the focus neighborhoods.
+ * A suppressed reach never feeds Gap.
+ */
+function layerValues(data: MapNeighborhoodDatum[], mode: MapMode) {
+    const need = new Map(
+        data.flatMap((d) => (d.baseline != null ? [[d.place, d.baseline]] : []))
+    );
+    const reach = new Map(
+        data.flatMap((d) =>
+            d.network != null && !d.suppressed ? [[d.place, d.network]] : []
+        )
+    );
+    if (mode === "need") return need;
+    if (mode === "reach") return reach;
+    const needs = [...need.values()];
+    const reaches = [...reach.values()];
+    const gap = new Map<string, number>();
+    for (const [place, n] of need) {
+        const r = reach.get(place);
+        if (r == null) continue;
+        gap.set(place, percentile(n, needs) - percentile(r, reaches));
+    }
+    return gap;
+}
+
+const NO_DATA_COLOR = "#EBEBEB";
+
 function rampForMode(mode: MapMode): string[] {
     if (mode === "reach") return REACH_COLORS;
     if (mode === "gap") return GAP_COLORS;
@@ -100,6 +146,7 @@ function rampForMode(mode: MapMode): string[] {
 export default function MapSlotPlaceholder({
     area,
     place,
+    year,
     data,
     onSelectPlace,
     initialMode = "need",
@@ -108,6 +155,28 @@ export default function MapSlotPlaceholder({
     const areaConfig = getAreaConfig(area);
     const ramp = rampForMode(mode);
     const hasSample = data.some((d) => d.sample);
+    const values = layerValues(data, mode);
+    const allValues = [...values.values()];
+    const byPlace = new Map(data.map((d) => [d.place, d]));
+    const tileColor = (hood: string) => {
+        const v = values.get(hood);
+        return v == null ? NO_DATA_COLOR : ramp[bucket(v, allValues)];
+    };
+    const hoverLine = (hood: string) => {
+        const d = byPlace.get(hood);
+        const need = d?.baseline != null ? `Need ${Math.round(d.baseline)}%` : "Need: no data";
+        const reach = d?.suppressed
+            ? "Reach: under 10"
+            : d?.network != null
+              ? `Reach ${d.network.toLocaleString("en-US")}`
+              : "Reach: no data";
+        const g = layerValues(data, "gap").get(hood);
+        const gap =
+            g == null ? "Gap: n/a" : `Gap ${g > 0.25 ? "high" : g < -0.25 ? "low" : "medium"}`;
+        return `${need} · ${reach} · ${gap}`;
+    };
+    const needLabel = data.find((d) => d.needLabel)?.needLabel;
+    const reachLabel = data.find((d) => d.reachLabel)?.reachLabel;
 
     const handleNeighborhoodClick = (neighborhood: PlaceFilter) => {
         if (!onSelectPlace) return;
@@ -200,7 +269,7 @@ export default function MapSlotPlaceholder({
                                         <button
                                             key={`${row}-${col}`}
                                             type="button"
-                                            title={`${tile.neighborhood}${tile.isTract817 ? " · Census Tract 817" : ""}`}
+                                            title={`${tile.neighborhood}${tile.isTract817 ? " · Census Tract 817" : ""} · ${hoverLine(tile.neighborhood)}`}
                                             onClick={() =>
                                                 handleNeighborhoodClick(
                                                     tile.neighborhood
@@ -212,8 +281,16 @@ export default function MapSlotPlaceholder({
                                                     : ""
                                             } ${isDimmed ? "opacity-25" : "opacity-100"}`}
                                             style={{
-                                                backgroundColor:
-                                                    ramp[tile.intensity],
+                                                backgroundColor: tileColor(
+                                                    tile.neighborhood
+                                                ),
+                                                // Hollow tile: reach under 10 families (#128 privacy).
+                                                boxShadow:
+                                                    mode !== "need" &&
+                                                    byPlace.get(tile.neighborhood)
+                                                        ?.suppressed
+                                                        ? "inset 0 0 0 2px #86203A"
+                                                        : undefined,
                                             }}
                                         />
                                     );
@@ -248,6 +325,14 @@ export default function MapSlotPlaceholder({
                         <p className="mt-2 text-[10px] leading-relaxed text-neutral-500">
                             Outlined tile is Census Tract 817. Schematic, not to
                             scale.
+                            {mode === "need" && needLabel ? ` Need: ${needLabel}.` : ""}
+                            {mode !== "need" && reachLabel
+                                ? ` Reach: ${reachLabel}${reachLabel.includes("through") ? "" : `, ${year}`}.`
+                                : ""}
+                            {mode === "gap"
+                                ? " Gap = need percentile minus reach percentile across the three neighborhoods."
+                                : ""}
+                            {allValues.length === 0 ? " No data for this layer yet." : ""}
                         </p>
                     </div>
                 </>

@@ -7,9 +7,18 @@
 // passes it through `gateDashboardPayload` (sampleGate.ts) before rendering.
 
 import type { Area, ImpactDashboardQuery, PlaceFilter } from "./query";
+import type { GoodDirection } from "./change";
+import {
+    DETAIL_METRICS,
+    METRIC_MEASUREMENTS,
+    type Aggregation,
+} from "./measurements";
+import type { BreakdownItem } from "./networkData";
 import type { ImpactDashboardPayload } from "./sampleGate";
+import type { MetricSource } from "./sources";
+import type { YearBasis } from "./years";
 
-export type { ImpactDashboardPayload };
+export type { ImpactDashboardPayload, MetricSource };
 
 export const IMPACT_LAYERS = [
     "baseline",
@@ -74,14 +83,14 @@ export const LAYER_META: Record<ImpactLayer, LayerMeta> = {
 export type MetricUnit = "%" | "count" | "index" | "days";
 export type LifeStage = "early" | "k12" | "pathways";
 export type MetricStatus = "defined" | "needsDefinition";
-export type MetricRole = "kpi" | "comparison";
+/**
+ * - "kpi": one of the five layer cards.
+ * - "comparison": a paired-bar row (community baseline vs. network).
+ * - "detail": an extra measure listed under the panels (#129: BHG Salesforce
+ *   housing metrics, other public baselines, HG survey measures).
+ */
+export type MetricRole = "kpi" | "comparison" | "detail";
 
-export type MetricSource = {
-    name: string;
-    url?: string;
-    kind: "public" | "salesforce" | "hgSurvey";
-    cadence: string;
-};
 
 /**
  * Static definition of one metric in the registry.
@@ -103,7 +112,18 @@ export type ImpactMetric = {
     status: MetricStatus;
     /** Shown beneath "—" when a layer has no measure or data yet. */
     emptyHint?: string;
+    /** Name, link, type (public / Salesforce / HG survey) and BHG cadence (#129). */
     source: MetricSource;
+    /**
+     * #129 year filter: "pointInTime" = that year only (rates such as
+     * proficiency, attendance, share housed); "cumulative" = through the end of
+     * the selected year (running totals such as families housed to date).
+     */
+    aggregation: Aggregation;
+    /** Which direction is good for families; colors the change arrow. */
+    goodDirection: GoodDirection;
+    /** Overlapping ACS 5-year estimates never get a year-over-year arrow. */
+    estimate?: "acs5";
 };
 
 /**
@@ -128,6 +148,18 @@ export type MetricValue = {
     change?: number | null;
     changePeriod?: string;
     unavailableReason?: UnavailableReason;
+    /** #129: "pts" for rates (percentage points), "%" for counts (percent change). */
+    changeUnit?: "pts" | "%";
+    /** #129: true = good for families, false = bad, null = neutral. */
+    changeGood?: boolean | null;
+    /** #129: what year this is, e.g. "MCAS 2025" or "Salesforce, 2026 to date". */
+    asOfLabel?: string;
+    /** #129: ACS 5-year period, e.g. "2019–2023". */
+    range?: string;
+    /** #129: what the figure covers when it is not the selected place. */
+    geography?: string;
+    /** #129: what the network figure covers, e.g. "BHG students on file". */
+    networkLabel?: string;
 };
 
 export type DosageBucketKey = "1-5" | "6-11" | "12+";
@@ -187,6 +219,10 @@ export type MapNeighborhoodDatum = {
     /** True when 1 <= n < MIN_GROUP_SIZE (hollow ring, never a number). */
     suppressed?: boolean;
     sample: boolean;
+    /** #129: year label of the need value, e.g. "ACS 2019–2023 (5-yr)". */
+    needLabel?: string;
+    /** #129: what the reach value counts, e.g. "Families served through 2024". */
+    reachLabel?: string;
 };
 
 export type ImpactMapSlotProps = {
@@ -211,6 +247,14 @@ export type RawImpactDashboardPayload = {
     values: Record<string, MetricValue>;
     dosage: DosageSeries | null;
     mapData: MapNeighborhoodDatum[];
+    /** #129: current reporting year (the URL omits it). */
+    defaultYear?: string;
+    /** #129: calendar or fiscal year (open question for BHG). */
+    yearBasis?: YearBasis;
+    /** #129: category shares keyed by metric id (e.g. source of housing). */
+    breakdowns?: Record<string, BreakdownItem[]>;
+    /** #129: date the public data snapshot was retrieved (YYYY-MM-DD). */
+    publicDataRetrieved?: string;
 };
 
 /** Six impact areas in display order (left rail on desktop, pills on phone). */
@@ -283,31 +327,13 @@ export const AREA_CONFIGS: readonly AreaConfig[] = [
     },
 ];
 
-const PLACEHOLDER_PUBLIC_SOURCE: MetricSource = {
-    name: "Public community baseline (pending #129)",
-    kind: "public",
-    cadence: "Annual",
-};
-
-const PLACEHOLDER_SF_SOURCE: MetricSource = {
-    name: "Higher Ground Salesforce (pending #129)",
-    kind: "salesforce",
-    cadence: "Quarterly",
-};
-
-const PLACEHOLDER_SURVEY_SOURCE: MetricSource = {
-    name: "Higher Ground family survey (pending #129)",
-    kind: "hgSurvey",
-    cadence: "Annual",
-};
-
 /**
  * Static metric registry across all 6 areas and 5 layers.
  * #129 swaps in live values keyed by `id` without modifying UI components.
  * Additional comparison rows (e.g. Learning lifeStage rows from PDF page 3)
  * can be appended here with `role: "comparison"`.
  */
-export const IMPACT_METRICS: readonly ImpactMetric[] = [
+const LAYOUT_METRICS: readonly LayoutMetric[] = [
     // ---- Learning & Education ----------------------------------------------
     {
         id: "learning.baseline",
@@ -318,7 +344,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         caption: "of MA students in grades 3-8 meet ELA (2026); 41% in math",
         unit: "%",
         status: "defined",
-        source: PLACEHOLDER_PUBLIC_SOURCE,
     },
     {
         id: "learning.reach",
@@ -329,7 +354,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         caption: "children: 99 after-school and 113 summer",
         unit: "count",
         status: "defined",
-        source: PLACEHOLDER_SF_SOURCE,
     },
     {
         id: "learning.dosage",
@@ -340,7 +364,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         caption: "avg. program days per child per month",
         unit: "days",
         status: "defined",
-        source: PLACEHOLDER_SF_SOURCE,
     },
     {
         id: "learning.outcome",
@@ -352,7 +375,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "index",
         scaleMax: 4,
         status: "defined",
-        source: PLACEHOLDER_SF_SOURCE,
     },
     {
         id: "learning.longitudinal",
@@ -364,7 +386,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         status: "defined",
         emptyHint: "add a 12-month follow-up measure",
-        source: PLACEHOLDER_SF_SOURCE,
     },
     {
         id: "learning.compare.early_literacy",
@@ -376,7 +397,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         lifeStage: "early",
         status: "defined",
-        source: PLACEHOLDER_PUBLIC_SOURCE,
     },
     {
         id: "learning.compare.early_readiness",
@@ -388,7 +408,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         lifeStage: "early",
         status: "defined",
-        source: PLACEHOLDER_PUBLIC_SOURCE,
     },
     {
         id: "learning.compare.k12_attendance",
@@ -400,7 +419,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         lifeStage: "k12",
         status: "defined",
-        source: PLACEHOLDER_PUBLIC_SOURCE,
     },
     {
         id: "learning.compare.k12_reading",
@@ -412,7 +430,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         lifeStage: "k12",
         status: "defined",
-        source: PLACEHOLDER_PUBLIC_SOURCE,
     },
     {
         id: "learning.compare.k12_math",
@@ -424,7 +441,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         lifeStage: "k12",
         status: "defined",
-        source: PLACEHOLDER_PUBLIC_SOURCE,
     },
     {
         id: "learning.compare.pathways_grad",
@@ -436,7 +452,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         lifeStage: "pathways",
         status: "defined",
-        source: PLACEHOLDER_PUBLIC_SOURCE,
     },
     {
         id: "learning.compare.pathways_college",
@@ -448,7 +463,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         lifeStage: "pathways",
         status: "defined",
-        source: PLACEHOLDER_PUBLIC_SOURCE,
     },
 
     // ---- Housing & Stability -----------------------------------------------
@@ -461,7 +475,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         caption: "homeownership rate in focus area (housing instability & evictions)",
         unit: "%",
         status: "defined",
-        source: PLACEHOLDER_PUBLIC_SOURCE,
     },
     {
         id: "housing.reach",
@@ -472,7 +485,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         caption: "families with case management or a housing referral",
         unit: "count",
         status: "defined",
-        source: PLACEHOLDER_SF_SOURCE,
     },
     {
         id: "housing.dosage",
@@ -484,7 +496,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "count",
         status: "defined",
         emptyHint: "add service-intensity tracking",
-        source: PLACEHOLDER_SF_SOURCE,
     },
     {
         id: "housing.outcome",
@@ -495,7 +506,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         caption: "placement, retention, homebuyer readiness",
         unit: "%",
         status: "defined",
-        source: PLACEHOLDER_SF_SOURCE,
     },
     {
         id: "housing.longitudinal",
@@ -507,7 +517,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         status: "defined",
         emptyHint: "add a 24-month follow-up measure",
-        source: PLACEHOLDER_SF_SOURCE,
     },
 
     // ---- Economic Stability ------------------------------------------------
@@ -520,7 +529,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         caption: "households under $25K in focus area; savings cushion",
         unit: "%",
         status: "defined",
-        source: PLACEHOLDER_PUBLIC_SOURCE,
     },
     {
         id: "economic.reach",
@@ -532,7 +540,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "count",
         status: "defined",
         emptyHint: "connect partner intake data",
-        source: PLACEHOLDER_SF_SOURCE,
     },
     {
         id: "economic.dosage",
@@ -544,7 +551,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "count",
         status: "needsDefinition",
         emptyHint: "define economic dosage measure",
-        source: PLACEHOLDER_SF_SOURCE,
     },
     {
         id: "economic.outcome",
@@ -556,7 +562,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         status: "needsDefinition",
         emptyHint: "needs definition with BHG partners",
-        source: PLACEHOLDER_SF_SOURCE,
     },
     {
         id: "economic.longitudinal",
@@ -568,7 +573,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         status: "needsDefinition",
         emptyHint: "add a 12-month follow-up measure",
-        source: PLACEHOLDER_SF_SOURCE,
     },
 
     // ---- Health & Wellness -------------------------------------------------
@@ -582,7 +586,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         status: "defined",
         emptyHint: "connect public health baseline",
-        source: PLACEHOLDER_PUBLIC_SOURCE,
     },
     {
         id: "health.reach",
@@ -594,7 +597,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "count",
         status: "defined",
         emptyHint: "connect partner referral data",
-        source: PLACEHOLDER_SF_SOURCE,
     },
     {
         id: "health.dosage",
@@ -606,7 +608,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "count",
         status: "needsDefinition",
         emptyHint: "define health dosage measure",
-        source: PLACEHOLDER_SF_SOURCE,
     },
     {
         id: "health.outcome",
@@ -618,7 +619,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         status: "needsDefinition",
         emptyHint: "needs definition with BHG partners",
-        source: PLACEHOLDER_SF_SOURCE,
     },
     {
         id: "health.longitudinal",
@@ -630,7 +630,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         status: "needsDefinition",
         emptyHint: "add a 12-month follow-up measure",
-        source: PLACEHOLDER_SF_SOURCE,
     },
 
     // ---- Workforce & Mobility ----------------------------------------------
@@ -643,7 +642,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         caption: "unemployment and adults outside the labor force",
         unit: "%",
         status: "defined",
-        source: PLACEHOLDER_PUBLIC_SOURCE,
     },
     {
         id: "workforce.reach",
@@ -655,7 +653,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "count",
         status: "defined",
         emptyHint: "connect workforce partner data",
-        source: PLACEHOLDER_SF_SOURCE,
     },
     {
         id: "workforce.dosage",
@@ -667,7 +664,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "count",
         status: "needsDefinition",
         emptyHint: "define workforce dosage measure",
-        source: PLACEHOLDER_SF_SOURCE,
     },
     {
         id: "workforce.outcome",
@@ -679,7 +675,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         status: "needsDefinition",
         emptyHint: "needs definition with BHG partners",
-        source: PLACEHOLDER_SF_SOURCE,
     },
     {
         id: "workforce.longitudinal",
@@ -691,7 +686,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         status: "needsDefinition",
         emptyHint: "add a 12-month follow-up measure",
-        source: PLACEHOLDER_SF_SOURCE,
     },
 
     // ---- Belonging & Leadership --------------------------------------------
@@ -705,7 +699,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         status: "defined",
         emptyHint: "connect community survey baseline",
-        source: PLACEHOLDER_SURVEY_SOURCE,
     },
     {
         id: "belonging.reach",
@@ -716,7 +709,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         caption: "parents engaged (50+ at Showcase), 14 Coalition partners",
         unit: "count",
         status: "defined",
-        source: PLACEHOLDER_SURVEY_SOURCE,
     },
     {
         id: "belonging.dosage",
@@ -728,7 +720,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "count",
         status: "defined",
         emptyHint: "add participation tracking",
-        source: PLACEHOLDER_SURVEY_SOURCE,
     },
     {
         id: "belonging.outcome",
@@ -740,7 +731,6 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         status: "defined",
         emptyHint: "connect parent leadership outcomes",
-        source: PLACEHOLDER_SURVEY_SOURCE,
     },
     {
         id: "belonging.longitudinal",
@@ -752,9 +742,31 @@ export const IMPACT_METRICS: readonly ImpactMetric[] = [
         unit: "%",
         status: "defined",
         emptyHint: "add a 12-month follow-up measure",
-        source: PLACEHOLDER_SURVEY_SOURCE,
     },
 ];
+
+type LayoutMetric = Omit<
+    ImpactMetric,
+    "source" | "aggregation" | "goodDirection" | "estimate"
+>;
+
+/** Attach #129's source, aggregation and direction (measurements.ts) to a metric. */
+function withMeasurement(metric: LayoutMetric): ImpactMetric {
+    const measurement = METRIC_MEASUREMENTS[metric.id];
+    if (!measurement)
+        throw new Error(`No source/aggregation recorded for metric ${metric.id}`);
+    return { ...metric, ...measurement };
+}
+
+/**
+ * Static metric registry across all 6 areas: the layout ticket's KPI and
+ * comparison metrics plus #129's detail metrics, each with its source,
+ * aggregation (point-in-time vs. cumulative) and good direction.
+ */
+export const IMPACT_METRICS: readonly ImpactMetric[] = [
+    ...LAYOUT_METRICS,
+    ...DETAIL_METRICS,
+].map(withMeasurement);
 
 export function getAreaConfig(area: Area): AreaConfig {
     const found = AREA_CONFIGS.find((a) => a.id === area);
@@ -774,4 +786,8 @@ export function getComparisonMetricsForArea(area: Area): ImpactMetric[] {
     return IMPACT_METRICS.filter(
         (m) => m.area === area && m.role === "comparison"
     );
+}
+
+export function getDetailMetricsForArea(area: Area): ImpactMetric[] {
+    return IMPACT_METRICS.filter((m) => m.area === area && m.role === "detail");
 }

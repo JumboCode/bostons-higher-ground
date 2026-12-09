@@ -8,6 +8,8 @@ import {
     type MetricValue,
 } from "@/lib/impact/metrics";
 
+import ChangeBadge from "./ChangeBadge";
+
 const ACCENT_BAR: Record<LayerAccent, string> = {
     pink: "bg-bhg-pink",
     teal: "bg-bhg-teal",
@@ -72,6 +74,17 @@ export default function KpiCard({
                         {display.caption}
                     </p>
                 </div>
+
+                {(display.context || value?.change != null) && (
+                    <div className="mt-2 flex flex-col gap-0.5">
+                        <ChangeBadge value={value} />
+                        {display.context && (
+                            <p className="text-[10px] leading-snug text-neutral-500">
+                                {display.context}
+                            </p>
+                        )}
+                    </div>
+                )}
 
                 {display.needsDefinition && (
                     <div className="mt-2.5">

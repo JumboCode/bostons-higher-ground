@@ -6,6 +6,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import {
     getAreaConfig,
     getComparisonMetricsForArea,
+    getDetailMetricsForArea,
     getKpiMetricsForArea,
     type ImpactDashboardPayload,
     type ImpactLayer,
@@ -21,11 +22,13 @@ import {
 import AreaSidebar from "./AreaSidebar";
 import ComparisonChart from "./ComparisonChart";
 import DashboardHeader, { VillagePromiseCard } from "./DashboardHeader";
+import DetailMetrics from "./DetailMetrics";
 import DosageChart from "./DosageChart";
 import FooterStrip from "./FooterStrip";
 import KpiCard from "./KpiCard";
 import MapSlotPlaceholder from "./MapSlotPlaceholder";
 import MobileTabBar from "./MobileTabBar";
+import SourcesSection from "./SourcesSection";
 
 type ImpactDashboardProps = {
     payload: ImpactDashboardPayload;
@@ -46,9 +49,12 @@ export default function ImpactDashboard({ payload }: ImpactDashboardProps) {
     // Phone bottom tab bar state (one layer at a time on mobile; PDF page 2).
     const [mobileLayer, setMobileLayer] = useState<ImpactLayer>("baseline");
 
-    const defaultYear = payload.availableYears.includes(DEFAULT_YEAR)
-        ? DEFAULT_YEAR
-        : (payload.availableYears[0] ?? DEFAULT_YEAR);
+    // #129: the server's current reporting year (dropped from the URL).
+    const defaultYear =
+        payload.defaultYear ??
+        (payload.availableYears.includes(DEFAULT_YEAR)
+            ? DEFAULT_YEAR
+            : (payload.availableYears[0] ?? DEFAULT_YEAR));
 
     const navigate = (patch: Partial<ImpactDashboardQuery>) => {
         const href = impactDashboardHref(patch, optimisticQuery, defaultYear);
@@ -65,6 +71,7 @@ export default function ImpactDashboard({ payload }: ImpactDashboardProps) {
     const areaConfig = getAreaConfig(payload.query.area);
     const kpiMetrics = getKpiMetricsForArea(payload.query.area);
     const comparisonMetrics = getComparisonMetricsForArea(payload.query.area);
+    const detailMetrics = getDetailMetricsForArea(payload.query.area);
 
     const activeMobileKpi =
         kpiMetrics.find((m) => m.layer === mobileLayer) ?? kpiMetrics[0];
@@ -83,6 +90,7 @@ export default function ImpactDashboard({ payload }: ImpactDashboardProps) {
                 onSelectArea={handleSelectArea}
                 onSelectPlace={handleSelectPlace}
                 onSelectYear={handleSelectYear}
+                yearBasis={payload.yearBasis}
             />
 
             {/* Desktop layout (PDF page 1): left rail + 5 KPIs + 3 panels + footer strip */}
@@ -130,6 +138,13 @@ export default function ImpactDashboard({ payload }: ImpactDashboardProps) {
                             />
                         </div>
                     </div>
+
+                    <DetailMetrics
+                        areaConfig={areaConfig}
+                        metrics={detailMetrics}
+                        values={payload.values}
+                        breakdowns={payload.breakdowns}
+                    />
 
                     <FooterStrip areaConfig={areaConfig} />
                 </div>
@@ -180,11 +195,19 @@ export default function ImpactDashboard({ payload }: ImpactDashboardProps) {
                 )}
 
                 {mobileLayer === "outcome" && (
-                    <ComparisonChart
-                        areaConfig={areaConfig}
-                        metrics={comparisonMetrics}
-                        values={payload.values}
-                    />
+                    <>
+                        <ComparisonChart
+                            areaConfig={areaConfig}
+                            metrics={comparisonMetrics}
+                            values={payload.values}
+                        />
+                        <DetailMetrics
+                            areaConfig={areaConfig}
+                            metrics={detailMetrics}
+                            values={payload.values}
+                            breakdowns={payload.breakdowns}
+                        />
+                    </>
                 )}
 
                 {mobileLayer === "longitudinal" && (
@@ -194,6 +217,12 @@ export default function ImpactDashboard({ payload }: ImpactDashboardProps) {
                     </>
                 )}
             </div>
+
+            {/* Definitions area at the bottom of Brandy's design (#129). */}
+            <SourcesSection
+                area={payload.query.area}
+                publicDataRetrieved={payload.publicDataRetrieved}
+            />
 
             <MobileTabBar
                 activeLayer={mobileLayer}
