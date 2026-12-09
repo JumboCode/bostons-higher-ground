@@ -45,3 +45,38 @@ export function drillPhase(
     if (leaving === view) return pending ? "exit" : null;
     return "enter";
 }
+
+// ---- Legacy (old ImpactExplorer / LegacyImpactMap only; not on the page) ----
+// Kept so the pre-heat-map explorer compiles for the #131 rebase.
+
+/** @legacy Old explorer's blue community-need ramp. */
+export const NEED = {
+    colors: ["#DAE2F4", "#ACBFE6", "#6F97D7", "#3D6FB0", "#214B7D"],
+    cuts: [20, 40, 60, 80],
+};
+/** @legacy Identity colors for the old stats column. */
+export const SIDE_COLOR = {
+    impact: IMPACT.colors[3],
+    need: NEED.colors[3],
+} as const;
+/** @legacy */
+export const step = (value: number, cuts: number[]) =>
+    cuts.filter((c) => value >= c).length;
+
+// @legacy Old explorer: circle AREA proportional to the share of families.
+const RADIUS_K = { state: 3, boston: 4.5 } as const;
+const RADIUS_MIN = { state: 3.5, boston: 5 } as const;
+/** @legacy */
+export const impactRadius = (pct: number, view: "state" | "boston") =>
+    Math.max(RADIUS_MIN[view], RADIUS_K[view] * Math.sqrt(pct));
+/** @legacy Radius of the hollow "under MIN_GROUP_SIZE families" ring. */
+export const smallRadius = (view: "state" | "boston") => RADIUS_MIN[view];
+
+/** @legacy */
+export const formatPct = (pct: number) =>
+    pct < 1 ? "<1%" : `${Math.round(pct)}%`;
+
+/** @legacy */
+export const LAYERS = ["both", "impact", "need"] as const;
+/** @legacy */
+export type Layer = (typeof LAYERS)[number];
