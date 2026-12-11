@@ -38,7 +38,7 @@ export function VillagePromiseCard({
     const fillPct =
         current != null && goal > 0
             ? Math.max(4, Math.min(100, Math.round((current / goal) * 100)))
-            : 6;
+            : 0; // no count yet: draw an empty bar, never placeholder progress
 
     return (
         <div

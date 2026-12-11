@@ -24,58 +24,20 @@ import {
 
 const SAMPLE_AS_OF = "2026-06-01";
 
-/** Deterministic place adjustment so switching neighborhoods updates sample figures. */
-const PLACE_PCT_OFFSET: Record<PlaceFilter, number> = {
-    all: 0,
-    Roxbury: -2,
-    Dorchester: 1,
-    Mattapan: -1,
-    Massachusetts: 4,
-};
-
-const PLACE_COUNT_SCALE: Record<PlaceFilter, number> = {
-    all: 1,
-    Roxbury: 0.42,
-    Dorchester: 0.37,
-    Mattapan: 0.21,
-    Massachusetts: 1,
-};
-
-function clampPct(value: number): number {
-    return Math.max(0, Math.min(100, Math.round(value)));
-}
-
-function shiftPct(base: number, place: PlaceFilter): number {
-    return clampPct(base + PLACE_PCT_OFFSET[place]);
-}
-
-function scaleCount(base: number, place: PlaceFilter): number {
-    return Math.max(10, Math.round(base * PLACE_COUNT_SCALE[place]));
-}
-
-function buildLearningValues(place: PlaceFilter): Record<string, MetricValue> {
-    const dosageDays =
-        place === "all"
-            ? 9.4
-            : Number((9.4 + PLACE_PCT_OFFSET[place] * 0.2).toFixed(1));
-    const sayoScore =
-        place === "all"
-            ? 3.95
-            : Number(
-                  Math.min(
-                      4,
-                      Math.max(3.5, 3.95 + PLACE_PCT_OFFSET[place] * 0.01)
-                  ).toFixed(2)
-              );
+// Sample figures are the same for every place: inventing per-neighborhood
+// differences would suggest real differences between neighborhoods.
+function buildLearningValues(): Record<string, MetricValue> {
+    const dosageDays = 9.4;
+    const sayoScore = 3.95;
 
     return {
         "learning.baseline": {
-            baseline: shiftPct(40, place),
+            baseline: 40,
             sample: true,
             asOf: SAMPLE_AS_OF,
         },
         "learning.reach": {
-            network: scaleCount(212, place),
+            network: 212,
             sample: true,
             asOf: SAMPLE_AS_OF,
         },
@@ -91,58 +53,58 @@ function buildLearningValues(place: PlaceFilter): Record<string, MetricValue> {
         },
         // Longitudinal intentionally has no value yet ("—" + "add a 12-month follow-up measure").
         "learning.compare.early_literacy": {
-            baseline: shiftPct(74, place),
-            network: shiftPct(82, place),
+            baseline: 74,
+            network: 82,
             sample: true,
             asOf: SAMPLE_AS_OF,
         },
         "learning.compare.early_readiness": {
-            baseline: shiftPct(74, place),
-            network: shiftPct(80, place),
+            baseline: 74,
+            network: 80,
             sample: true,
             asOf: SAMPLE_AS_OF,
         },
         "learning.compare.k12_attendance": {
-            baseline: shiftPct(83, place),
-            network: shiftPct(91, place),
+            baseline: 83,
+            network: 91,
             sample: true,
             asOf: SAMPLE_AS_OF,
         },
         "learning.compare.k12_reading": {
-            baseline: shiftPct(40, place),
-            network: shiftPct(48, place),
+            baseline: 40,
+            network: 48,
             benchmark: 52,
             benchmarkLabel: "MA 2019 (52%)",
             sample: true,
             asOf: SAMPLE_AS_OF,
         },
         "learning.compare.k12_math": {
-            baseline: shiftPct(41, place),
-            network: shiftPct(47, place),
+            baseline: 41,
+            network: 47,
             benchmark: 49,
             benchmarkLabel: "MA 2019 (49%)",
             sample: true,
             asOf: SAMPLE_AS_OF,
         },
         "learning.compare.pathways_grad": {
-            baseline: shiftPct(74, place),
-            network: shiftPct(88, place),
+            baseline: 74,
+            network: 88,
             sample: true,
             asOf: SAMPLE_AS_OF,
         },
         "learning.compare.pathways_college": {
-            baseline: shiftPct(57, place),
-            network: shiftPct(70, place),
+            baseline: 57,
+            network: 70,
             sample: true,
             asOf: SAMPLE_AS_OF,
         },
     };
 }
 
-function buildLearningDosage(place: PlaceFilter): DosageSeries {
-    const low = shiftPct(44, place);
-    const mid = shiftPct(61, place);
-    const high = shiftPct(79, place);
+function buildLearningDosage(): DosageSeries {
+    const low = 44;
+    const mid = 61;
+    const high = 79;
     return {
         area: "learning",
         metricLabel: "Program days per month",
@@ -173,8 +135,7 @@ function buildLearningDosage(place: PlaceFilter): DosageSeries {
 }
 
 function buildOtherAreaValues(
-    area: ImpactDashboardQuery["area"],
-    place: PlaceFilter
+    area: ImpactDashboardQuery["area"]
 ): Record<string, MetricValue> {
     // Grounded in PDF page 3 figures; unpopulated layers and charts stay empty
     // rather than inventing bars.
@@ -182,7 +143,7 @@ function buildOtherAreaValues(
         case "housing":
             return {
                 "housing.baseline": {
-                    baseline: shiftPct(24, place),
+                    baseline: 24,
                     sample: true,
                     asOf: SAMPLE_AS_OF,
                 },
@@ -190,7 +151,7 @@ function buildOtherAreaValues(
         case "economic":
             return {
                 "economic.baseline": {
-                    baseline: shiftPct(38, place),
+                    baseline: 38,
                     sample: true,
                     asOf: SAMPLE_AS_OF,
                 },
@@ -200,7 +161,7 @@ function buildOtherAreaValues(
         case "workforce":
             return {
                 "workforce.baseline": {
-                    baseline: shiftPct(12, place),
+                    baseline: 12,
                     sample: true,
                     asOf: SAMPLE_AS_OF,
                 },
@@ -208,13 +169,13 @@ function buildOtherAreaValues(
         case "belonging":
             return {
                 "belonging.reach": {
-                    network: scaleCount(50, place),
+                    network: 50,
                     sample: true,
                     asOf: SAMPLE_AS_OF,
                 },
             };
         case "learning":
-            return buildLearningValues(place);
+            return buildLearningValues();
     }
 }
 
@@ -246,11 +207,11 @@ export function buildSampleDashboardPayload(
 
     const values =
         query.area === "learning"
-            ? buildLearningValues(query.place)
-            : buildOtherAreaValues(query.area, query.place);
+            ? buildLearningValues()
+            : buildOtherAreaValues(query.area);
 
     const dosage =
-        query.area === "learning" ? buildLearningDosage(query.place) : null;
+        query.area === "learning" ? buildLearningDosage() : null;
 
     return {
         query,
