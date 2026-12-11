@@ -164,12 +164,12 @@ test("unknown URL input falls back; a neighborhood opens the Boston view", () =>
         noEducation,
         {
             town: "<script>",
-            timeframe: "forever",
+            year: "forever",
         },
         SAMPLE_NEED
     );
     assert.equal(bad.place, "all");
-    assert.equal(bad.timeframe, "allTime");
+    assert.equal(bad.year, null);
     assert.equal(bad.view, "state");
 
     const hood = buildImpactView([], noEducation, { town: "Roxbury" }, null);
@@ -347,11 +347,11 @@ test("the places list and Education say when they don't follow the header", () =
     const view = buildImpactView(
         [],
         noEducation,
-        { timeframe: "thisFY" },
+        { year: "2025" },
         null
     );
     const education = view.sections.find((s) => s.title === "Education");
-    assert.match(education?.note ?? "", /not filtered by time period/);
+    assert.match(education?.note ?? "", /not filtered by year/);
 });
 
 test("every stat has a short tile label of at most 4 words", () => {

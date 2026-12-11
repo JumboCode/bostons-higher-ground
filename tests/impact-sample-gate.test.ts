@@ -92,3 +92,45 @@ test("day counts round consistently", () => {
     assert.equal(formatMetricNumber(10, "days"), "10");
     assert.equal(formatMetricNumber(9.4, "days"), "9.4");
 });
+
+test("production with real data never shows a sample value", async () => {
+    const { buildImpactDashboardPayload } = await import(
+        "../src/lib/impact/realData"
+    );
+    const { PUBLIC_SNAPSHOT } = await import(
+        "../src/lib/impact/publicBaselines"
+    );
+    for (const query of queries) {
+        const label = `${query.area}/${query.place}`;
+        const gated = gateDashboardPayload(
+            buildImpactDashboardPayload(query, {
+                housing: [],
+                education: { students: [], attendance: [] },
+                snapshot: PUBLIC_SNAPSHOT,
+                today: "2026-12-09",
+            }),
+            PROD
+        );
+        assert.equal(gated.hasSampleData, false, label);
+        assert.equal(gated.promise, null, label);
+        assert.equal(gated.dosage, null, label);
+        assert.ok(
+            Object.values(gated.values).every((v) => !v.sample),
+            label
+        );
+    }
+});
+
+test("unconfirmed PDF figures are not in captions or area text", async () => {
+    const { AREA_CONFIGS, IMPACT_METRICS } = await import(
+        "../src/lib/impact/metrics"
+    );
+    // These ship in the client bundle, so the sample gate can't remove them.
+    const pdfFigures = /30\+|50\+|14 Coalition|99 after-school|113 summer/;
+    for (const m of IMPACT_METRICS) {
+        assert.doesNotMatch(m.caption ?? "", pdfFigures, m.id);
+        assert.doesNotMatch(m.emptyHint ?? "", pdfFigures, m.id);
+    }
+    for (const a of AREA_CONFIGS)
+        assert.doesNotMatch(a.networkActivity, pdfFigures, a.id);
+});

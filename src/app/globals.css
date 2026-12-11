@@ -147,14 +147,14 @@
   }
 }
 
-/* /impact: Boston drill-down (see ImpactExplorer) */
+/* /impact: Boston drill-down (legacy ImpactExplorer, kept for #131 rebase) */
 @keyframes impact-map-in-boston {
   from { opacity: 0; transform: scale(0.85); }
 }
 @keyframes impact-map-in-state {
   from { opacity: 0; transform: scale(3); }
 }
-/* /impact: stat rings fill from empty, then slide between values (see Ring.tsx) */
+/* /impact: stat rings fill from empty, then slide between values (legacy Ring.tsx) */
 @keyframes impact-ring-fill {
   from { stroke-dashoffset: 100; }
 }

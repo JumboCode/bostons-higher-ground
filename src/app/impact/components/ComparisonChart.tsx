@@ -46,6 +46,18 @@ function ComparisonRow({ metric, value }: RowEntry) {
                 <p className="mt-0.5 text-[10px] leading-snug text-neutral-500">
                     {metric.caption}
                 </p>
+                {(value.asOfLabel || value.benchmarkLabel || value.networkLabel) && (
+                    <p className="mt-0.5 text-[10px] leading-snug text-neutral-400">
+                        {[
+                            value.asOfLabel &&
+                                `${value.asOfLabel}${value.geography ? `, ${value.geography}` : ""}`,
+                            value.networkLabel && `teal: ${value.networkLabel}`,
+                            value.benchmarkLabel && `tick: ${value.benchmarkLabel}`,
+                        ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                    </p>
+                )}
             </div>
 
             <div
