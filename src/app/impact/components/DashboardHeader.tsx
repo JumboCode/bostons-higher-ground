@@ -39,9 +39,9 @@ export function VillagePromiseCard({
     const current = promise?.currentCount ?? null;
 
     const fillPct =
-        current != null && goal > 0
+        current != null && current > 0 && goal > 0
             ? Math.max(4, Math.min(100, Math.round((current / goal) * 100)))
-            : 0; // no count yet: draw an empty bar, never placeholder progress
+            : 0; // no count yet (or 0): an empty bar, never placeholder progress
 
     return (
         <div
@@ -78,7 +78,10 @@ export function VillagePromiseCard({
                     aria-label="Village Promise 2035 progress"
                     aria-valuemin={0}
                     aria-valuemax={goal}
-                    aria-valuenow={current ?? 0}
+                    aria-valuenow={current ?? undefined}
+                    aria-valuetext={
+                        current == null ? "Not yet counted" : undefined
+                    }
                     className="h-1.5 flex-1 overflow-hidden rounded-full bg-bhg-pink-100"
                 >
                     <div

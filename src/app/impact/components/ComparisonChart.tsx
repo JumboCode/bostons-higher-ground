@@ -142,22 +142,35 @@ export default function ComparisonChart({
                     Share meeting each goal, %
                 </p>
                 {/* The sidebar legend is desktop-only; phones get this one. */}
-                <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-neutral-700 lg:hidden">
-                    <li className="flex items-center gap-1.5">
-                        <span
-                            aria-hidden
-                            className="h-2 w-4 shrink-0 rounded-full bg-bhg-pink"
-                        />
-                        Community baseline
-                    </li>
-                    <li className="flex items-center gap-1.5">
-                        <span
-                            aria-hidden
-                            className="h-2 w-4 shrink-0 rounded-full bg-bhg-teal"
-                        />
-                        Network participants
-                    </li>
-                </ul>
+                {entries.length > 0 && (
+                    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-neutral-700 lg:hidden">
+                        <li className="flex items-center gap-1.5">
+                            <span
+                                aria-hidden
+                                className="h-2 w-4 shrink-0 rounded-full bg-bhg-pink"
+                            />
+                            Community baseline
+                        </li>
+                        <li className="flex items-center gap-1.5">
+                            <span
+                                aria-hidden
+                                className="h-2 w-4 shrink-0 rounded-full bg-bhg-teal"
+                            />
+                            Network participants
+                        </li>
+                        {entries.some((e) => e.value.benchmark != null) && (
+                            <li className="flex items-center gap-1.5">
+                                <span
+                                    aria-hidden
+                                    className="flex w-4 shrink-0 justify-center"
+                                >
+                                    <span className="h-3.5 w-0.5 rounded-full bg-bhg-ink" />
+                                </span>
+                                Benchmark
+                            </li>
+                        )}
+                    </ul>
+                )}
             </div>
 
             {entries.length === 0 ? (
