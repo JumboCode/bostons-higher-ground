@@ -44,6 +44,14 @@ export default function MapPanel({
     const vb = mapViewBox(view, place);
     const shown = hovered ?? (place !== "all" && place !== "Massachusetts" ? place : null);
     const hasSuppressed = data.some((d) => d.suppressed);
+    // Learning reach counts students; every other area counts families.
+    const unit = areaConfig.id === "learning" ? "students" : "families";
+    const heading =
+        mode === "need"
+            ? "Where need is highest"
+            : mode === "reach"
+              ? `Where BHG reaches ${unit}`
+              : "Where need outpaces reach";
 
     const handleSelect = (name: string) => {
         if (!onSelectPlace) return;
@@ -53,12 +61,12 @@ export default function MapPanel({
 
     return (
         <section
-            aria-label="Where need is highest"
+            aria-label={heading}
             className="flex flex-col rounded-2xl border border-black/5 bg-white p-4 shadow-xs"
         >
             <div className="flex items-start justify-between gap-2">
                 <h2 className="text-sm font-extrabold tracking-tight text-bhg-ink">
-                    Where need is highest
+                    {heading}
                 </h2>
                 {hasSample && (
                     <span className="shrink-0 text-[10px] font-medium text-neutral-500">
@@ -68,7 +76,7 @@ export default function MapPanel({
             </div>
 
             <div
-                role="tablist"
+                role="group"
                 aria-label="Map layer"
                 className="mt-3 grid grid-cols-3 rounded-xl bg-bhg-canvas p-1"
             >
@@ -78,8 +86,7 @@ export default function MapPanel({
                         <button
                             key={item.id}
                             type="button"
-                            role="tab"
-                            aria-selected={active}
+                            aria-pressed={active}
                             onClick={() => setMode(item.id)}
                             className={`cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition ${
                                 active
@@ -166,7 +173,16 @@ export default function MapPanel({
                                         className="inline-block size-2.5 rounded-full border-2 bg-white"
                                         style={{ borderColor: HEAT_RAMP[4] }}
                                     />
-                                    Fewer than 10 families (not shown)
+                                    Fewer than 10 {unit} (not shown)
+                                </span>
+                            )}
+                            {view === "boston" && (
+                                <span className="inline-flex items-center gap-1">
+                                    <span
+                                        aria-hidden
+                                        className="inline-block w-3 border-t-2 border-dashed border-bhg-ink"
+                                    />
+                                    Census Tract 817
                                 </span>
                             )}
                         </div>

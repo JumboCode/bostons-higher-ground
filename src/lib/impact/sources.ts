@@ -97,10 +97,10 @@ export const SOURCES = {
         note: "ACS 2019–2023 5-year estimates. Overlapping 5-year periods are not compared year over year.",
     },
     laus: {
-        name: "MA Dept. of Economic Research / BLS Local Area Unemployment Statistics",
-        url: "https://lmi.dua.eol.mass.gov/lmi/LaborForceAndUnemployment",
+        name: "BLS Local Area Unemployment Statistics (LAUS)",
+        url: "https://www.bls.gov/lau/",
         kind: "public",
-        cadence: "monthly",
+        cadence: "annually",
         note: "Boston city annual average (not published by neighborhood).",
     },
     health: {

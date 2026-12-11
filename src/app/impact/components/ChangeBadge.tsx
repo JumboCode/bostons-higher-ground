@@ -25,7 +25,9 @@ export default function ChangeBadge({ value }: { value: MetricValue | undefined 
             ? "improving"
             : value.changeGood === false
               ? "worsening"
-              : "no change";
+              : value.change === 0
+                ? "no change"
+                : "changed"; // goodDirection "none": no judgment
     return (
         <span
             className={`inline-flex items-baseline gap-1 text-[11px] font-bold tabular-nums ${tone}`}
