@@ -408,18 +408,21 @@ function housingValues(
                 label,
                 changePeriod
             );
+        // All years through today, whatever year is selected (see networkData).
+        const sourcesAsOf = inputs.today.slice(0, 4);
+        const sourcesLabel = "Salesforce, all years to date";
         if (cur.housingSources.length) {
             breakdowns["housing.detail.housing_sources"] = cur.housingSources;
             values["housing.detail.housing_sources"] = {
                 sample: false,
-                asOf: String(year),
-                asOfLabel: label,
+                asOf: sourcesAsOf,
+                asOfLabel: sourcesLabel,
             };
         } else {
             values["housing.detail.housing_sources"] = {
                 sample: false,
-                asOf: String(year),
-                asOfLabel: label,
+                asOf: sourcesAsOf,
+                asOfLabel: sourcesLabel,
                 unavailableReason: inputs.housing.length ? "suppressed" : "noData",
             };
         }

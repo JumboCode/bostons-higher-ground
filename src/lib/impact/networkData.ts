@@ -103,7 +103,13 @@ export type HousingYearStats = {
     studentsHoused: SafeCount;
     /** Distinct schools of families served through year end. Cumulative. */
     schoolsServed: SafeCount;
-    /** Shares by housing source among families housed through year end. */
+    /**
+     * Shares by housing source among families housed in any year through
+     * today, so it doesn't change with the year filter: a per-year breakdown
+     * next to rounded yearly totals let a hidden yearly step be solved for
+     * (tests/impact-disclosure.test.ts). Empty unless this place's all-time
+     * housed count is itself published.
+     */
     housingSources: BreakdownItem[];
 };
 
@@ -162,6 +168,7 @@ export function housingYearStats(
         return d !== null && d <= end;
     });
     const housedInYear = housedToDate.filter((f) => housedOn(f)! >= start);
+    const housedEver = families.filter((f) => housedOn(f) !== null);
     const joinedInYear = families.filter((f) => {
         const d = valid(f.intakeDate);
         return d !== null && d >= start && d <= end;
@@ -190,9 +197,11 @@ export function housingYearStats(
             : served.length < MIN_GROUP_SIZE && served.length > 0
               ? { value: null, suppressed: true, n: served.length }
               : { ...safeCount(schools.size), n: served.length },
-        housingSources: sourceBreakdown(
-            housedToDate.map((f) => f.housedSource ?? f.sourceOfHousing ?? null)
-        ),
+        housingSources: safeCount(housedEver.length).suppressed
+            ? []
+            : sourceBreakdown(
+                  housedEver.map((f) => f.housedSource ?? f.sourceOfHousing ?? null)
+              ),
     };
     if (place !== "all") return stats;
 
@@ -206,7 +215,22 @@ export function housingYearStats(
         "schoolsServed",
     ] as const)
         stats[key] = hideIfAnyHidden(stats[key], hoods.map((h) => h[key]));
+    // Same for the breakdown: a neighborhood without one is hidden.
+    if (hoods.some((h) => h.housingSources.length === 0)) stats.housingSources = [];
     return stats;
+}
+
+/**
+ * Statewide map: only towns with a published count are listed. Listing hidden
+ * towns too would tell the public each has at least one family, and with the
+ * rounded statewide total that can pin a hidden town exactly.
+ */
+function publishedTowns(counts: Map<string, number>): Record<string, SafeCount> {
+    return Object.fromEntries(
+        [...counts]
+            .map(([town, n]) => [town, safeCount(n)] as const)
+            .filter(([, c]) => !c.suppressed)
+    );
 }
 
 /**
@@ -244,13 +268,19 @@ export function sourceBreakdown(values: (string | null)[]): BreakdownItem[] {
         other += shown.pop()![1];
     }
     if (other > 0 && publishablePct(other, total) === null) return [];
-    const items = shown.map(([label, n]) => ({
+    const parts: [string, number][] = [
+        ...shown,
+        ...(other > 0 ? [[OTHER_SOURCES, other] as [string, number]] : []),
+    ];
+    // Percent of the rounded parts' sum: uses only rounded counts (like the
+    // rest of the page) and adds up to about 100%, which percent-of-rounded-
+    // total didn't (four sources of 13 of 52 showed as 30% each).
+    const rounded = parts.map(([label, n]) => [label, publicRound(n)] as const);
+    const sum = rounded.reduce((s, [, n]) => s + n, 0);
+    return rounded.map(([label, n]) => ({
         label,
-        pct: publicPct(n, total)!,
+        pct: Math.round((n / sum) * 100),
     }));
-    if (other > 0)
-        items.push({ label: OTHER_SOURCES, pct: publicPct(other, total)! });
-    return items;
 }
 
 /** Housing reach per focus neighborhood, cumulative through `year` (map Reach). */
@@ -283,9 +313,7 @@ export function housingReachByTown(
         if (!town || !joined || joined > end) continue;
         counts.set(town, (counts.get(town) ?? 0) + 1);
     }
-    return Object.fromEntries(
-        [...counts].map(([town, n]) => [town, safeCount(n)])
-    );
+    return publishedTowns(counts);
 }
 
 export type EducationRowsInput = {
@@ -347,7 +375,5 @@ export function participantsByTown(
         const town = placeOf(s.city, s.zip).town;
         if (town) counts.set(town, (counts.get(town) ?? 0) + 1);
     }
-    return Object.fromEntries(
-        [...counts].map(([town, n]) => [town, safeCount(n)])
-    );
+    return publishedTowns(counts);
 }

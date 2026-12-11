@@ -105,7 +105,7 @@ test("the map follows the year filter: Reach is cumulative through the year", ()
     assert.equal(at("2024"), publicRound(27));
 });
 
-test("statewide view maps reach by town and keeps small towns suppressed", () => {
+test("statewide view maps reach by town and leaves small towns out", () => {
     const housing = [
         ...fam(14, 2023, "Roxbury", "02119"),
         ...fam(11, 2023, "Worcester", "01604"),
@@ -118,7 +118,7 @@ test("statewide view maps reach by town and keeps small towns suppressed", () =>
     const town = (name: string) => p.mapData.find((d) => d.place === name);
     assert.equal(town("Boston")?.network, publicRound(14));
     assert.equal(town("Worcester")?.network, publicRound(11));
-    assert.equal(town("Lowell")?.network, null);
-    assert.equal(town("Lowell")?.suppressed, true);
+    // Not listed at all: a hidden ring would say "at least 1 family here".
+    assert.equal(town("Lowell"), undefined);
     assert.ok(p.mapData.every((d) => d.baseline == null));
 });

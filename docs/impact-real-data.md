@@ -81,26 +81,40 @@ could hide or reveal a small group, see "Disclosure control" below).
 ## Disclosure control
 
 Hiding each count of 1–9 is not enough on its own: published figures can be
-subtracted from one another (a neighborhood from the "all" total, towns from
-the statewide total, one year's cumulative count from the next) to recover a
-hidden one. `src/lib/impact/networkData.ts` therefore:
+subtracted from or combined with one another (a neighborhood from the "all"
+total, towns from the statewide total, one year's cumulative count from the
+next, shares times a total) to recover a hidden one. Rounding alone doesn't
+fix that either: rounded parts next to a rounded total can still pin a hidden
+part when the parts sit at the edge of their rounding range. So
+`src/lib/impact/networkData.ts`:
 
 - Hides every BHG count under 10, **0 included** ("no data" for 0 but "hidden"
   for 1–9 would tell the two apart), and rounds every other count to the
   nearest 5 (`PUBLIC_ROUNDING`). Exact counts never reach the page.
-- Checks shares on exact counts (`publishablePct`) but computes the published
-  percent from the rounded counts, so a percent can't reveal an exact total.
-- Withholds the "all" total whenever one of the three focus neighborhoods is
-  hidden (`hideIfAnyHidden`), since the map shows each neighborhood.
+- Computes every published percent from rounded counts only (shares check
+  eligibility on exact counts with `publishablePct`). Breakdown percents are
+  of the rounded parts' sum, so they add up to about 100%.
+- Withholds the "all" total, and its housing-source breakdown, whenever one
+  of the three focus neighborhoods is hidden (`hideIfAnyHidden`).
+- Leaves hidden towns off the statewide map (`publishedTowns`): a hidden ring
+  would say "at least one family here", which with the rounded statewide
+  total could pin the town.
+- Computes the housing-source breakdown over all years through today, the
+  same whatever year is selected, and only shows it when that place's
+  all-time housed count is published. A per-year breakdown next to the
+  rounded yearly totals let a hidden yearly step be solved for.
 - Withholds "students housed": a second rounded count of the same families
   narrows a hidden group. Salesforce `student_count` is empty today; decide
   with BHG how to publish it before turning it back on.
 
-`tests/impact-disclosure.test.ts` brute-forces these attacks: for each hidden
-value 1–9 (and every value of anything else the public can't see) another
-hidden value must produce an identical public page. Known limit: the
-statewide view shows Boston as a whole; it stays safe because the 20
-non-focus Boston neighborhoods are never published one by one.
+`tests/impact-disclosure.test.ts` brute-forces these attacks on the housing
+area: for each hidden value 1–9 (and a range of values of anything else the
+public can't see), another hidden value must produce an identical public
+page. It does not prove the page is safe against every combination; any new
+published figure (a new breakdown, a per-town series, a second count of the
+same families) should get an attack test first. Not yet covered by an attack
+test: the learning area (students on file, attendance share), which uses the
+same `safeCount`, `publicPct` and `publishedTowns` rules.
 
 ## Decisions to confirm with BHG
 

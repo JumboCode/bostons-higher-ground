@@ -194,6 +194,9 @@ export default function MapPanel({
                             {mode !== "need" && reachLabel
                                 ? `Reach: ${reachLabel}${reachLabel.includes("through") ? "" : `, ${year}`}. `
                                 : ""}
+                            {mode !== "need" && view === "state"
+                                ? `Towns with fewer than 10 ${unit} aren't shown, for privacy. `
+                                : ""}
                             {mode === "gap"
                                 ? "Gap = need percentile minus reach percentile across the places shown. "
                                 : ""}

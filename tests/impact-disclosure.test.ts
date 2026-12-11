@@ -34,6 +34,7 @@ const PLACES = {
     Dorchester: { city: "Boston", zipCode: "02124" },
     Mattapan: { city: "Boston", zipCode: "02126" },
     Worcester: { city: "Worcester", zipCode: "01604" },
+    Springfield: { city: "Springfield", zipCode: "01103" },
     Lowell: { city: "Lowell", zipCode: "01852" },
     // Not a focus neighborhood: never published on its own.
     JamaicaPlain: { city: "Boston", zipCode: "02130" },
@@ -46,14 +47,15 @@ function families(
     where: keyof typeof PLACES,
     joined: number,
     housed: number | null = null,
-    studentCount = 2
+    studentCount = 2,
+    source = "Section 8"
 ): NetworkHousingRow[] {
     return Array.from({ length: n }, () => ({
         familyId: `D${++next}`,
         intakeDate: `${joined}-03-01`,
         dateHoused: housed === null ? null : `${housed}-06-01`,
         currentStatus: housed === null ? "active" : "housed",
-        sourceOfHousing: housed === null ? null : "Section 8",
+        sourceOfHousing: housed === null ? null : source,
         ...PLACES[where],
         school: null,
         studentCount,
@@ -164,9 +166,8 @@ test("attack 2: a hidden town can't be recovered from the statewide total", () =
 });
 
 test("attack 3: a hidden yearly step can't be recovered from cumulative years", () => {
-    // Also published: students housed, a second rounded count of the same
-    // families. The public doesn't know how many children the hidden
-    // families have (1-3 each here).
+    // Students housed is withheld; the kids sweep (1-3 per hidden family)
+    // makes sure this still holds if it is ever published again.
     assert.deepEqual(
         pinned(
             (h, kids) => [
@@ -201,6 +202,67 @@ test("attack 4: a hidden step can't be pinned through a hidden neighbor", () => 
         ),
         []
     );
+});
+
+test("attack 5: a hidden town can't be pinned from two visible towns and the total", () => {
+    // Worcester 13 and Springfield 13 publish as 15 each and the statewide
+    // total 27 as 25. When Lowell was listed as hidden (so at least 1), that
+    // pinned Lowell = 1. Hidden towns are now left off the map.
+    assert.deepEqual(
+        pinned(
+            (h) => [
+                ...families(13, "Worcester", 2023),
+                ...families(13, "Springfield", 2023),
+                ...families(h, "Lowell", 2023),
+            ],
+            [0],
+            { years: ["2023", "2024"] }
+        ),
+        []
+    );
+});
+
+test("attack 6: housing-source shares can't pin a hidden yearly step", () => {
+    // Four sources at 13 (housed 2023), then h more from source A in 2024
+    // (a = source A's 2023 count, unknown to the public). A per-year
+    // breakdown next to the rounded totals pinned h = 5.
+    assert.deepEqual(
+        pinned(
+            (h, a) => [
+                ...families(a, "Roxbury", 2022, 2023, 2, "A"),
+                ...families(13, "Roxbury", 2022, 2023, 2, "B"),
+                ...families(13, "Roxbury", 2022, 2023, 2, "C"),
+                ...families(13, "Roxbury", 2022, 2023, 2, "D"),
+                ...families(h, "Roxbury", 2024, 2024, 2, "A"),
+            ],
+            [9, 10, 11, 12, 13, 14, 15, 16, 17],
+            // Check a = 11-15; wider values are alternatives only, so the
+            // enumeration's edges aren't treated as known.
+            { targets: [11, 12, 13, 14, 15], years: ["2023", "2024"] }
+        ),
+        []
+    );
+});
+
+test("the housing-source breakdown doesn't change with the year filter", () => {
+    const housing = [
+        ...families(20, "Roxbury", 2022, 2023, 2, "A"),
+        ...families(15, "Roxbury", 2022, 2023, 2, "B"),
+        ...families(12, "Roxbury", 2024, 2024, 2, "A"),
+    ];
+    const breakdown = (year: string) =>
+        buildImpactDashboardPayload(
+            { area: "housing", place: "Roxbury", year },
+            {
+                housing,
+                education: null,
+                snapshot: PUBLIC_SNAPSHOT,
+                today: TODAY,
+            }
+        ).breakdowns?.["housing.detail.housing_sources"];
+    assert.ok(breakdown("2024")?.length);
+    for (const year of ["2023", "2025", "2026"])
+        assert.deepEqual(breakdown(year), breakdown("2024"), year);
 });
 
 test("shares come from rounded counts, so they can't reveal an exact total", () => {
