@@ -26,6 +26,11 @@ function clampPct(n: number): number {
     return Math.max(0, Math.min(100, n));
 }
 
+/** Screen-reader text for a percentage that may be missing. */
+function pctLabel(n: number | null | undefined): string {
+    return n != null ? `${Math.round(n)}%` : "unavailable";
+}
+
 function ComparisonRow({ metric, value }: RowEntry) {
     const baseline = value.baseline ?? null;
     const network = value.network ?? null;
@@ -58,7 +63,7 @@ function ComparisonRow({ metric, value }: RowEntry) {
             <div
                 className="relative flex flex-col gap-1.5 py-0.5"
                 role="img"
-                aria-label={`${metric.label}: community baseline ${baseline ?? "unavailable"}%, network participants ${network ?? "unavailable"}%${benchmark != null ? `, benchmark ${benchmark}%` : ""}`}
+                aria-label={`${metric.label}: community baseline ${pctLabel(baseline)}, network participants ${pctLabel(network)}${benchmark != null ? `, benchmark ${benchmark}%` : ""}`}
             >
                 {/* Community baseline bar (pink) */}
                 <div className="h-2.5 w-full overflow-hidden rounded-full bg-bhg-canvas">
@@ -94,7 +99,7 @@ function ComparisonRow({ metric, value }: RowEntry) {
             </div>
 
             <div className="flex w-14 flex-col items-end gap-0.5 text-right text-[11px] font-bold tabular-nums">
-                <span className="leading-tight text-bhg-pink">
+                <span className="leading-tight text-bhg-pink-dark">
                     {baseline != null
                         ? `${Math.round(baseline)}%${sampleMark}`
                         : "—"}
@@ -136,6 +141,23 @@ export default function ComparisonChart({
                 <p className="mt-0.5 text-[11px] text-neutral-500">
                     Share meeting each goal, %
                 </p>
+                {/* The sidebar legend is desktop-only; phones get this one. */}
+                <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-neutral-700 lg:hidden">
+                    <li className="flex items-center gap-1.5">
+                        <span
+                            aria-hidden
+                            className="h-2 w-4 shrink-0 rounded-full bg-bhg-pink"
+                        />
+                        Community baseline
+                    </li>
+                    <li className="flex items-center gap-1.5">
+                        <span
+                            aria-hidden
+                            className="h-2 w-4 shrink-0 rounded-full bg-bhg-teal"
+                        />
+                        Network participants
+                    </li>
+                </ul>
             </div>
 
             {entries.length === 0 ? (
@@ -158,7 +180,7 @@ export default function ComparisonChart({
                         if (group.length === 0) return null;
                         return (
                             <div key={stage}>
-                                <p className="mb-1 text-[10px] font-bold tracking-wider text-bhg-pink uppercase">
+                                <p className="mb-1 text-[10px] font-bold tracking-wider text-bhg-pink-dark uppercase">
                                     {LIFE_STAGE_LABELS[stage]}
                                 </p>
                                 <div className="divide-y divide-black/5">

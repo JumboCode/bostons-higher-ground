@@ -96,7 +96,7 @@ export default function DosageChart({ areaConfig, dosage }: DosageChartProps) {
                             <div className="rounded-xl bg-bhg-yellow px-3.5 py-2.5 text-xs leading-snug font-bold text-bhg-ink">
                                 {dosage.deltaPoints >= 0 ? "+" : ""}
                                 {dosage.deltaPoints} points from low to high
-                                dosage. More services lead to better outcomes.
+                                dosage (an association, not proof of cause).
                             </div>
                         )}
                         <p className="mt-2.5 text-[10px] leading-relaxed text-neutral-500">
