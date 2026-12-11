@@ -48,16 +48,32 @@ test("production never shows a sample value, for every area and place", () => {
 });
 
 test("preview keeps sample values and labels them", () => {
-    const gated = gateDashboardPayload(
-        buildSampleDashboardPayload({
-            area: "learning",
-            place: "all",
-            year: DEFAULT_YEAR,
-        }),
-        PREVIEW
-    );
+    const raw = buildSampleDashboardPayload({
+        area: "learning",
+        place: "all",
+        year: DEFAULT_YEAR,
+    });
+    const gated = gateDashboardPayload(raw, PREVIEW);
     assert.equal(gated.hasSampleData, true);
-    assert.ok(Object.values(gated.values).every((v) => v.sample));
+    assert.ok(Object.keys(raw.values).length > 0);
+    assert.deepEqual(gated.values, raw.values); // nothing dropped
+    assert.deepEqual(gated.dosage, raw.dosage);
+    assert.deepEqual(gated.promise, raw.promise);
+});
+
+test("production keeps real values and treats a production build as production", () => {
+    const raw = buildSampleDashboardPayload({
+        area: "learning",
+        place: "all",
+        year: DEFAULT_YEAR,
+    });
+    const real = { network: 120, sample: false, asOf: "2026" };
+    raw.values["learning.reach"] = real;
+    for (const env of [PROD, { NODE_ENV: "production" }]) {
+        const gated = gateDashboardPayload(raw, env);
+        assert.deepEqual(gated.values, { "learning.reach": real });
+        assert.equal(gated.hasSampleData, false);
+    }
 });
 
 test("sample figures do not invent differences between places", () => {
