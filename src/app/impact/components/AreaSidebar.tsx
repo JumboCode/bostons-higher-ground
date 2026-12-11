@@ -6,11 +6,14 @@ import type { Area } from "@/lib/impact/query";
 type AreaSidebarProps = {
     activeArea: Area;
     onSelectArea: (area: Area) => void;
+    /** Show the ◊ legend entry only when the page has sample values. */
+    hasSampleData: boolean;
 };
 
 export default function AreaSidebar({
     activeArea,
     onSelectArea,
+    hasSampleData,
 }: AreaSidebarProps) {
     return (
         <aside className="hidden lg:flex lg:w-56 lg:shrink-0 lg:flex-col lg:gap-4">
@@ -89,15 +92,17 @@ export default function AreaSidebar({
                         </span>
                         <span>Benchmark</span>
                     </li>
-                    <li className="flex items-center gap-2">
-                        <span
-                            aria-hidden
-                            className="w-4 shrink-0 text-center text-xs font-bold text-neutral-600"
-                        >
-                            ◊
-                        </span>
-                        <span>Sample value, replace</span>
-                    </li>
+                    {hasSampleData && (
+                        <li className="flex items-center gap-2">
+                            <span
+                                aria-hidden
+                                className="w-4 shrink-0 text-center text-xs font-bold text-neutral-600"
+                            >
+                                ◊
+                            </span>
+                            <span>Sample value</span>
+                        </li>
+                    )}
                 </ul>
             </div>
         </aside>
