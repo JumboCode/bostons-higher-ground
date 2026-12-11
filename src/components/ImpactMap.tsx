@@ -12,7 +12,7 @@
 // send the per-place figures. Server-rendered on first load.
 import { memo } from "react";
 
-import { MAP_GEOMETRY } from "@/lib/impact/mapGeometry";
+import { MAP_GEOMETRY, tract817 } from "@/lib/impact/mapGeometry";
 import {
     gapLabel,
     heatFill,
@@ -168,7 +168,28 @@ export default memo(function ImpactMap({
                     ))}
             </g>
 
-            {/* 3. hollow ring: BHG families here, but under 10 (Reach and Gap) */}
+            {/* Census Tract 817 (BHG's focus tract), dashed so it doesn't read as the selection */}
+            {boston && tract817 && (
+                <g fill="none" pointerEvents="none">
+                    <path
+                        d={tract817}
+                        stroke="#fff"
+                        strokeWidth={4}
+                        vectorEffect="non-scaling-stroke"
+                    />
+                    <path
+                        d={tract817}
+                        stroke={INK}
+                        strokeWidth={2}
+                        strokeDasharray="5 3"
+                        vectorEffect="non-scaling-stroke"
+                    >
+                        <title>Census Tract 817</title>
+                    </path>
+                </g>
+            )}
+
+            {/* 3. hollow ring: hidden for privacy, fewer than 10 (Reach and Gap) */}
             <g pointerEvents="none">
                 {shapes
                     .filter((s) => ringed(s.name))

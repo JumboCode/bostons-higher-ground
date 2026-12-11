@@ -47,3 +47,5 @@ export const BOSTON_ORIGIN = (() => {
         ? `${((b.centroid[0] / w) * 100).toFixed(1)}% ${((b.centroid[1] / h) * 100).toFixed(1)}%`
         : "50% 50%";
 })();
+
+export const tract817: string | undefined = paths.boston.tract817;

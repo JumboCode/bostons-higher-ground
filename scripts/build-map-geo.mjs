@@ -6,6 +6,8 @@
 // Sources (public ArcGIS feature services):
 //   - MassGIS "Massachusetts Municipalities with Generalized Coast": all 351 towns.
 //   - Boston Planning Dept. "BPDA Neighborhoods": 26 areas, folded into 23 below.
+//   - US Census Bureau TIGERweb Census Tracts, Suffolk County GEOID 25025081700.
+// The 23 simplified neighborhood shapes matched the official layer on 2026-12-07.
 // Output: src/lib/geo/ma-towns.json, src/lib/geo/boston-neighborhoods.json,
 // then src/lib/geo/map-paths.json (projected paths for the map; see build-map-paths.mjs).
 //
@@ -138,6 +140,13 @@ mapshaper([
     "precision=0.0001",
 ]);
 finish(hoodsOut, "boston-neighborhoods.json");
+
+const tractRaw = await download(
+    "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Tracts_Blocks/MapServer/0/query?where=GEOID%3D%2725025081700%27&outFields=GEOID&outSR=4326&geometryPrecision=5&f=geojson",
+    "tract.geojson",
+    (p) => p.GEOID
+);
+finish(tractRaw, "tract-817.json");
 
 // The map draws pre-projected paths, so rebuild them from the new shapes.
 await import("./build-map-paths.mjs");
