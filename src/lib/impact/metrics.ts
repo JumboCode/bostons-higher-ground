@@ -310,7 +310,7 @@ export const AREA_CONFIGS: readonly AreaConfig[] = [
         subtitle: "Training, jobs, earnings",
         metricStatus: "needsDefinition",
         networkActivity:
-            "Adults and young adults in training, 30+ paid mentors, training hours, and coaching sessions.",
+            "Adults and young adults in training, paid mentors, training hours, and coaching sessions.",
         measuresSummary:
             "Unemployment, adults outside the labor force, job placement, employment rate, wages; outcome measures need definition.",
     },
@@ -321,7 +321,7 @@ export const AREA_CONFIGS: readonly AreaConfig[] = [
         subtitle: "Parents, partners, civic voice",
         metricStatus: "defined",
         networkActivity:
-            "Parents engaged (50+ at the Showcase), 14 Coalition partners, and family events and leadership roles.",
+            "Parents engaged, Coalition partners, and family events and leadership roles.",
         measuresSummary:
             "Parent engagement, social connection, parent leadership, school-family relationships, and sustained civic participation.",
     },
@@ -649,7 +649,7 @@ const LAYOUT_METRICS: readonly LayoutMetric[] = [
         layer: "reach",
         role: "kpi",
         label: "Network reach",
-        caption: "adults and young adults in training, 30+ paid mentors",
+        caption: "adults and young adults in training, and paid mentors",
         unit: "count",
         status: "defined",
         emptyHint: "connect workforce partner data",
@@ -706,7 +706,7 @@ const LAYOUT_METRICS: readonly LayoutMetric[] = [
         layer: "reach",
         role: "kpi",
         label: "Network reach",
-        caption: "parents engaged (50+ at Showcase), 14 Coalition partners",
+        caption: "parents engaged and Coalition partners",
         unit: "count",
         status: "defined",
     },
