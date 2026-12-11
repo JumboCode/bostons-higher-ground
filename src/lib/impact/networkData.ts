@@ -107,8 +107,9 @@ export type HousingYearStats = {
      * Shares by housing source among families housed in any year through
      * today, so it doesn't change with the year filter: a per-year breakdown
      * next to rounded yearly totals let a hidden yearly step be solved for
-     * (tests/impact-disclosure.test.ts). Empty unless this place's all-time
-     * housed count is itself published.
+     * (tests/impact-disclosure.test.ts). Statewide only: breakdowns for
+     * several places that add up to one another pin hidden cells (a source
+     * with 1 family in Mattapan). Empty unless the all-time count is published.
      */
     housingSources: BreakdownItem[];
 };
@@ -197,11 +198,14 @@ export function housingYearStats(
             : served.length < MIN_GROUP_SIZE && served.length > 0
               ? { value: null, suppressed: true, n: served.length }
               : { ...safeCount(schools.size), n: served.length },
-        housingSources: safeCount(housedEver.length).suppressed
-            ? []
-            : sourceBreakdown(
-                  housedEver.map((f) => f.housedSource ?? f.sourceOfHousing ?? null)
-              ),
+        housingSources:
+            place !== "Massachusetts" || safeCount(housedEver.length).suppressed
+                ? []
+                : sourceBreakdown(
+                      housedEver.map(
+                          (f) => f.housedSource ?? f.sourceOfHousing ?? null
+                      )
+                  ),
     };
     if (place !== "all") return stats;
 
@@ -215,8 +219,6 @@ export function housingYearStats(
         "schoolsServed",
     ] as const)
         stats[key] = hideIfAnyHidden(stats[key], hoods.map((h) => h[key]));
-    // Same for the breakdown: a neighborhood without one is hidden.
-    if (hoods.some((h) => h.housingSources.length === 0)) stats.housingSources = [];
     return stats;
 }
 

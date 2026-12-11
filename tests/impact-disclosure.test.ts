@@ -244,6 +244,41 @@ test("attack 6: housing-source shares can't pin a hidden yearly step", () => {
     );
 });
 
+test("attack 7: breakdowns for several places can't pin a hidden source", () => {
+    // Found by review: with a breakdown for each neighborhood, "all" and the
+    // state, parts that add up across places pinned Mattapan's 1 family from
+    // source A (Roxbury 18/5/11, Dorchester 13/17/16, Mattapan 1/11/17).
+    // The breakdown is now statewide only. x encodes Mattapan's B and C.
+    const bc = (x: number) => [8 + (x % 7), 14 + Math.floor(x / 7)];
+    const worlds = Array.from({ length: 49 }, (_, x) => x);
+    const interior = worlds.filter((x) => {
+        const [b, c] = bc(x);
+        return b > 8 && b < 14 && c > 14 && c < 20;
+    });
+    const hood = (
+        where: keyof typeof PLACES,
+        a: number,
+        b: number,
+        c: number
+    ) => [
+        ...families(a, where, 2024, 2024, 2, "A"),
+        ...families(b, where, 2024, 2024, 2, "B"),
+        ...families(c, where, 2024, 2024, 2, "C"),
+    ];
+    assert.deepEqual(
+        pinned(
+            (h, x) => [
+                ...hood("Roxbury", 18, 5, 11),
+                ...hood("Dorchester", 13, 17, 16),
+                ...hood("Mattapan", h, ...(bc(x) as [number, number])),
+            ],
+            worlds,
+            { targets: interior, years: ["2025"] }
+        ),
+        []
+    );
+});
+
 test("the housing-source breakdown doesn't change with the year filter", () => {
     const housing = [
         ...families(20, "Roxbury", 2022, 2023, 2, "A"),
@@ -252,7 +287,7 @@ test("the housing-source breakdown doesn't change with the year filter", () => {
     ];
     const breakdown = (year: string) =>
         buildImpactDashboardPayload(
-            { area: "housing", place: "Roxbury", year },
+            { area: "housing", place: "Massachusetts", year },
             {
                 housing,
                 education: null,

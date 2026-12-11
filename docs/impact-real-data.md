@@ -94,15 +94,17 @@ part when the parts sit at the edge of their rounding range. So
 - Computes every published percent from rounded counts only (shares check
   eligibility on exact counts with `publishablePct`). Breakdown percents are
   of the rounded parts' sum, so they add up to about 100%.
-- Withholds the "all" total, and its housing-source breakdown, whenever one
-  of the three focus neighborhoods is hidden (`hideIfAnyHidden`).
+- Withholds the "all" total whenever one of the three focus neighborhoods is
+  hidden (`hideIfAnyHidden`).
 - Leaves hidden towns off the statewide map (`publishedTowns`): a hidden ring
   would say "at least one family here", which with the rounded statewide
   total could pin the town.
-- Computes the housing-source breakdown over all years through today, the
-  same whatever year is selected, and only shows it when that place's
-  all-time housed count is published. A per-year breakdown next to the
-  rounded yearly totals let a hidden yearly step be solved for.
+- Publishes the housing-source breakdown for the statewide view only,
+  computed over all years through today (the same whatever year is
+  selected), and only when the statewide all-time count is published. A
+  per-year breakdown next to rounded yearly totals let a hidden yearly step
+  be solved for, and breakdowns for several places that add up to one
+  another (each neighborhood, "all", statewide) pinned a hidden source.
 - Withholds "students housed": a second rounded count of the same families
   narrows a hidden group. Salesforce `student_count` is empty today; decide
   with BHG how to publish it before turning it back on.
