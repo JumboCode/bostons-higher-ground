@@ -57,7 +57,7 @@ export function formatMetricNumber(
         case "count":
             return Math.round(value).toLocaleString("en-US");
         case "days":
-            return Number.isInteger(value) ? String(value) : value.toFixed(1);
+            return Number(value.toFixed(1)).toString(); // 9.96 -> "10", 9.4 -> "9.4"
         case "index": {
             const formatted = Number.isInteger(value)
                 ? String(value)

@@ -26,7 +26,6 @@ export default function MobileTabBar({
     return (
         <nav
             aria-label="Measurement layers"
-            role="tablist"
             className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-black/10 bg-white/95 px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm lg:hidden"
         >
             {IMPACT_LAYERS.map((layer) => {
@@ -36,8 +35,7 @@ export default function MobileTabBar({
                     <button
                         key={layer}
                         type="button"
-                        role="tab"
-                        aria-selected={active}
+                        aria-pressed={active}
                         onClick={() => onSelectLayer(layer)}
                         className="flex cursor-pointer flex-col items-center gap-1.5 px-1 py-0.5 text-center"
                     >
