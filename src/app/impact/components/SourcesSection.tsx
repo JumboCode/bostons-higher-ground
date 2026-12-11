@@ -112,7 +112,8 @@ export default function SourcesSection({
                 {publicDataRetrieved
                     ? ` Public data snapshot retrieved ${publicDataRetrieved}.`
                     : ""}{" "}
-                BHG figures for groups under 10 are hidden for privacy.
+                BHG counts are rounded to the nearest 5, and groups under 10
+                are hidden for privacy.
             </p>
             <div className="mt-3">
                 <SourcesTable metrics={IMPACT_METRICS.filter((m) => m.area === area)} />

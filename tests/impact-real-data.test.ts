@@ -10,6 +10,7 @@ import {
 import {
     housingYearStats,
     OTHER_SOURCES,
+    publicRound,
     sourceBreakdown,
     type NetworkHousingRow,
 } from "../src/lib/impact/networkData";
@@ -112,18 +113,20 @@ test("cumulative figures run through the year; point-in-time figures use only th
     const y2024 = housingYearStats(HOUSING, "Roxbury", 2024, TODAY);
     const y2025 = housingYearStats(HOUSING, "Roxbury", 2025, TODAY);
     // Cumulative: everyone served / housed through the end of the year.
-    assert.equal(y2024.familiesServed.value, 12 + 15 + 20);
-    assert.equal(y2025.familiesServed.value, 12 + 15 + 20 + 11);
-    assert.equal(y2024.familiesHousedToDate.value, 12 + 15);
-    assert.equal(y2025.familiesHousedToDate.value, 12 + 15 + 20);
-    assert.equal(y2025.studentsHoused.value, (12 + 15 + 20) * 2);
+    assert.equal(y2024.familiesServed.value, publicRound(12 + 15 + 20));
+    assert.equal(y2025.familiesServed.value, publicRound(12 + 15 + 20 + 11));
+    assert.equal(y2024.familiesHousedToDate.value, publicRound(12 + 15));
+    assert.equal(y2025.familiesHousedToDate.value, publicRound(12 + 15 + 20));
+    // Withheld: a second rounded count of the same families (see networkData).
+    assert.equal(y2025.studentsHoused.value, null);
+    assert.equal(y2025.studentsHoused.suppressed, false);
     // Point-in-time: only that year's housings.
     assert.equal(y2024.familiesHousedInYear.value, 15);
     assert.equal(y2025.familiesHousedInYear.value, 20);
     // Share housed: of the 20 families who joined in 2024, none housed by the
     // end of 2024; of 2023's 15, all housed in 2024 (after 2023 ended).
     assert.equal(y2024.shareHoused.value, null); // 0 of 20 -> 0% is withheld
-    assert.equal(housingYearStats(HOUSING, "Roxbury", 2018, TODAY).familiesServed.value, 12);
+    assert.equal(housingYearStats(HOUSING, "Roxbury", 2018, TODAY).familiesServed.value, publicRound(12));
     // A small neighborhood group is suppressed, never shown as a number.
     const matt = housingYearStats(HOUSING, "Mattapan", 2025, TODAY);
     assert.equal(matt.familiesServed.value, null);
@@ -132,16 +135,23 @@ test("cumulative figures run through the year; point-in-time figures use only th
 });
 
 test("the year filter changes the numbers and the map's cumulative reach", () => {
-    const p2019 = buildImpactDashboardPayload({ area: "housing", year: "2019" }, inputs());
-    const p2025 = buildImpactDashboardPayload({ area: "housing", year: "2025" }, inputs());
+    // Roxbury: "all" is withheld here because Mattapan (4 families) is hidden.
+    const p2019 = buildImpactDashboardPayload(
+        { area: "housing", place: "Roxbury", year: "2019" },
+        inputs()
+    );
+    const p2025 = buildImpactDashboardPayload(
+        { area: "housing", place: "Roxbury", year: "2025" },
+        inputs()
+    );
     assert.equal(p2019.query.year, "2019");
     assert.notEqual(
         p2019.values["housing.reach"].network,
         p2025.values["housing.reach"].network
     );
     const roxbury = (p: typeof p2019) => p.mapData.find((d) => d.place === "Roxbury")!;
-    assert.equal(roxbury(p2019).network, 12);
-    assert.equal(roxbury(p2025).network, 58);
+    assert.equal(roxbury(p2019).network, publicRound(12));
+    assert.equal(roxbury(p2025).network, publicRound(58));
     assert.ok(roxbury(p2025).network! >= roxbury(p2019).network!);
     const mattapan = p2025.mapData.find((d) => d.place === "Mattapan")!;
     assert.equal(mattapan.network, null);
@@ -161,9 +171,10 @@ test("change arrows: cumulative counts compare with the previous year when safe"
         inputs()
     );
     const toDate = p.values["housing.detail.families_housed_to_date"];
-    assert.equal(toDate.network, 47);
+    // Published 47 -> 45 and 27 -> 25; the arrow compares published values.
+    assert.equal(toDate.network, 45);
     assert.equal(toDate.changeUnit, "%"); // count -> percent change
-    assert.equal(toDate.change, Math.round(((47 - 27) / 27) * 100));
+    assert.equal(toDate.change, Math.round(((45 - 25) / 25) * 100));
     assert.equal(toDate.changeGood, true);
     // 3 families joining in 2026 would be revealed by a +3 change: withheld.
     const extra = [...HOUSING, ...families(3, 2026, null)];
@@ -171,7 +182,7 @@ test("change arrows: cumulative counts compare with the previous year when safe"
         { area: "housing", place: "Roxbury", year: "2026" },
         inputs({ housing: extra })
     );
-    assert.equal(p26.values["housing.reach"].network, 61);
+    assert.equal(p26.values["housing.reach"].network, publicRound(61));
     assert.equal(p26.values["housing.reach"].change, undefined); // +3 families
 });
 
@@ -225,8 +236,11 @@ test("production shows no sample values; real values survive the gate", () => {
         buildImpactDashboardPayload({ area: "housing" }, inputs()),
         prod
     );
-    // "all" = Roxbury + Dorchester + Mattapan: 58 + 4 families served.
-    assert.equal(housing.values["housing.reach"].network, 62);
+    // "all" = Roxbury + Dorchester + Mattapan = 58 + 4 families served. The
+    // map shows Roxbury (60) and hides Mattapan (4), so "all" is withheld too:
+    // otherwise "all" minus Roxbury would bound the hidden 4.
+    assert.equal(housing.values["housing.reach"].network, null);
+    assert.equal(housing.values["housing.reach"].unavailableReason, "suppressed");
 });
 
 test("small groups stay hidden in the housing source breakdown", () => {

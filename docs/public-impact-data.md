@@ -33,6 +33,9 @@ no filters.
 
 ## Counting and privacy rules
 
+The /impact dashboard's rounding and withholding rules are in
+`docs/impact-real-data.md` (Disclosure control).
+
 The headline follows #103: saved historical baseline plus distinct families
 first housed **strictly after** its inclusive cutoff, through `asOfDate`.
 Trim Family IDs, ignore blank IDs and invalid/future housing dates, and never

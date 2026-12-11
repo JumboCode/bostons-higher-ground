@@ -12,7 +12,8 @@
 // - Privacy (docs/public-impact-data.md): a difference between two published
 //   counts can reveal a small group. A change is only shown when both years'
 //   groups clear MIN_GROUP_SIZE, never for a count under MIN_GROUP_SIZE, and
-//   never when the difference itself is a group of 1-9.
+//   never when the difference is under MIN_GROUP_SIZE (BHG counts are
+//   rounded, so a published difference of 0 or 5 can hide 1-9 families).
 
 import { MIN_GROUP_SIZE } from "@/lib/chart-definitions";
 
@@ -72,7 +73,10 @@ export function changeBlockedReason(
         if (Math.abs(cur) < MIN_GROUP_SIZE || Math.abs(prev) < MIN_GROUP_SIZE)
             return "smallGroup";
         const diff = Math.abs(Math.round(cur) - Math.round(prev));
-        if (!current!.publicAggregate && diff > 0 && diff < MIN_GROUP_SIZE)
+        // BHG counts are published rounded, so a difference under
+        // MIN_GROUP_SIZE (0 included: 58 -> 61 publishes as 60 -> 60) is too
+        // coarse to call a change and could hint at a small group.
+        if (!current!.publicAggregate && diff < MIN_GROUP_SIZE)
             return "smallDifference";
         if (prev === 0) return "missing";
     }

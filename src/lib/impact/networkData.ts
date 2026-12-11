@@ -7,8 +7,14 @@
 // - "Housed" means a valid dateHoused, the same definition as
 //   getPublicImpactData(): only a dated housing can be placed in a year.
 //   (Open question for BHG: status "housed" without a date is not counted.)
-// - Counts of 1-9 are suppressed (null + suppressed: true); shares use
-//   publishablePct (both sides must clear MIN_GROUP_SIZE).
+// - Counts under MIN_GROUP_SIZE (including 0) are suppressed (null +
+//   suppressed: true); every other count is rounded to the nearest
+//   PUBLIC_ROUNDING. Exact counts never leave the server, so a hidden group
+//   can't be recovered by subtracting published figures (place vs. total,
+//   town vs. statewide, year vs. year).
+// - Shares must clear publishablePct on exact counts (both sides >=
+//   MIN_GROUP_SIZE), but the published percent is computed from the rounded
+//   counts, so it reveals nothing the rounded counts don't.
 // - Point-in-time figures use only the selected year; cumulative figures run
 //   through the end of the selected year (never past today).
 
@@ -36,13 +42,31 @@ export type NetworkHousingRow = {
     studentCount?: number | null;
 };
 
-/** A published count: null with `suppressed` when 1..MIN_GROUP_SIZE-1. */
+/** Published BHG counts are rounded to a multiple of this. */
+export const PUBLIC_ROUNDING = 5;
+
+/** Round an exact count for publication (12 -> 10, 13 -> 15). */
+export const publicRound = (n: number): number =>
+    Math.round(n / PUBLIC_ROUNDING) * PUBLIC_ROUNDING;
+
+/**
+ * A published count: null with `suppressed` under MIN_GROUP_SIZE (0 too, so a
+ * hidden cell is never known to be at least 1), otherwise rounded. `n` is the
+ * exact count for server-side rules only; it is never put in the payload.
+ */
 export type SafeCount = { value: number | null; suppressed: boolean; n: number };
 
 export const safeCount = (n: number): SafeCount =>
-    n > 0 && n < MIN_GROUP_SIZE
+    n < MIN_GROUP_SIZE
         ? { value: null, suppressed: true, n }
-        : { value: n, suppressed: false, n };
+        : { value: publicRound(n), suppressed: false, n };
+
+/** Whole percent of rounded counts, or null when either side is too small. */
+function publicPct(part: number, whole: number): number | null {
+    return publishablePct(part, whole) === null
+        ? null
+        : Math.round((publicRound(part) / publicRound(whole)) * 100);
+}
 
 export type SafeShare = {
     value: number | null;
@@ -51,9 +75,11 @@ export type SafeShare = {
     n: number;
 };
 
+// An empty group is hidden like a small one: "no data" for 0 but "hidden"
+// for 1-9 would reveal whether anyone is in the group.
 const safeShare = (part: number, whole: number): SafeShare => {
-    const value = whole > 0 ? publishablePct(part, whole) : null;
-    return { value, suppressed: whole > 0 && value === null, n: whole };
+    const value = publicPct(part, whole);
+    return { value, suppressed: value === null, n: whole };
 };
 
 export type BreakdownItem = { label: string; pct: number };
@@ -68,7 +94,12 @@ export type HousingYearStats = {
     familiesHousedInYear: SafeCount;
     /** Of families who joined during the year, share housed by year end. Point-in-time. */
     shareHoused: SafeShare;
-    /** Children (studentCount) in families housed through year end. Cumulative. */
+    /**
+     * Children in families housed through year end. Withheld: published next
+     * to the rounded family count, a second rounded count of the same families
+     * can narrow a hidden small group (tests/impact-disclosure.test.ts).
+     * Salesforce student_count is empty today; revisit with BHG once it isn't.
+     */
     studentsHoused: SafeCount;
     /** Distinct schools of families served through year end. Cumulative. */
     schoolsServed: SafeCount;
@@ -140,31 +171,20 @@ export function housingYearStats(
         return d !== null && d <= end;
     });
 
-    // School and student-count fields are empty in some syncs (Salesforce
-    // field mapping): report "no data", never a misleading 0.
-    const hasStudentCounts = rows.some((r) => r.studentCount != null);
+    // The school field is empty in some syncs (Salesforce field mapping):
+    // report "no data", never a misleading 0.
     const hasSchools = rows.some((r) => Boolean(r.school?.trim()));
-    const students = housedToDate.reduce(
-        (sum, f) => sum + (Number(f.studentCount) > 0 ? Number(f.studentCount) : 0),
-        0
-    );
     const schools = new Set(
         served.flatMap((f) => (f.school?.trim() ? [f.school.trim()] : []))
     );
 
-    return {
+    const stats: HousingYearStats = {
         year,
         familiesServed: safeCount(served.length),
         familiesHousedToDate: safeCount(housedToDate.length),
         familiesHousedInYear: safeCount(housedInYear.length),
         shareHoused: safeShare(joinedAndHoused.length, joinedInYear.length),
-        // Children are counted, but the group that could be revealed is the
-        // housed families behind them, so suppress on families too.
-        studentsHoused: !hasStudentCounts
-            ? { value: null, suppressed: false, n: housedToDate.length }
-            : housedToDate.length < MIN_GROUP_SIZE && housedToDate.length > 0
-              ? { value: null, suppressed: true, n: housedToDate.length }
-              : { ...safeCount(students), n: housedToDate.length },
+        studentsHoused: { value: null, suppressed: false, n: housedToDate.length },
         schoolsServed: !hasSchools
             ? { value: null, suppressed: false, n: served.length }
             : served.length < MIN_GROUP_SIZE && served.length > 0
@@ -174,6 +194,30 @@ export function housingYearStats(
             housedToDate.map((f) => f.housedSource ?? f.sourceOfHousing ?? null)
         ),
     };
+    if (place !== "all") return stats;
+
+    const hoods = FOCUS_NEIGHBORHOODS.map((h) =>
+        housingYearStats(rows, h, year, today, basis)
+    );
+    for (const key of [
+        "familiesServed",
+        "familiesHousedToDate",
+        "familiesHousedInYear",
+        "schoolsServed",
+    ] as const)
+        stats[key] = hideIfAnyHidden(stats[key], hoods.map((h) => h[key]));
+    return stats;
+}
+
+/**
+ * "all" is the sum of the focus neighborhoods, which the map shows one by
+ * one: when any of them is hidden, hide the total too, or subtracting the
+ * visible ones from it could recover the hidden one.
+ */
+function hideIfAnyHidden(total: SafeCount, parts: SafeCount[]): SafeCount {
+    return !total.suppressed && parts.some((p) => p.suppressed)
+        ? { value: null, suppressed: true, n: total.n }
+        : total;
 }
 
 export const OTHER_SOURCES = "Smaller groups combined";
@@ -202,10 +246,10 @@ export function sourceBreakdown(values: (string | null)[]): BreakdownItem[] {
     if (other > 0 && publishablePct(other, total) === null) return [];
     const items = shown.map(([label, n]) => ({
         label,
-        pct: publishablePct(n, total)!,
+        pct: publicPct(n, total)!,
     }));
     if (other > 0)
-        items.push({ label: OTHER_SOURCES, pct: publishablePct(other, total)! });
+        items.push({ label: OTHER_SOURCES, pct: publicPct(other, total)! });
     return items;
 }
 
@@ -278,8 +322,18 @@ export function participantStats(
         (v) => v.reduce((s, n) => s + n, 0) / v.length
     );
     const regular = averages.filter((ada) => ada >= 0.9).length;
+    const total = safeCount(students.length);
     return {
-        students: safeCount(students.length),
+        // The map shows each focus neighborhood's students; see hideIfAnyHidden.
+        students:
+            place === "all"
+                ? hideIfAnyHidden(
+                      total,
+                      FOCUS_NEIGHBORHOODS.map(
+                          (h) => participantStats(education, h).students
+                      )
+                  )
+                : total,
         attending90: safeShare(regular, averages.length),
     };
 }

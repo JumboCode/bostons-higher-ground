@@ -10,7 +10,10 @@ import {
 } from "../src/lib/impact/mapLayers";
 import { IMPACT } from "../src/lib/impact/mapShared";
 import type { MapNeighborhoodDatum } from "../src/lib/impact/metrics";
-import type { NetworkHousingRow } from "../src/lib/impact/networkData";
+import {
+    publicRound,
+    type NetworkHousingRow,
+} from "../src/lib/impact/networkData";
 import { PUBLIC_SNAPSHOT } from "../src/lib/impact/publicBaselines";
 import {
     buildImpactDashboardPayload,
@@ -98,8 +101,8 @@ test("the map follows the year filter: Reach is cumulative through the year", ()
     const at = (year: string) =>
         buildImpactDashboardPayload({ area: "housing", year }, inputs(housing))
             .mapData.find((d) => d.place === "Roxbury")!.network;
-    assert.equal(at("2019"), 12);
-    assert.equal(at("2024"), 27);
+    assert.equal(at("2019"), publicRound(12));
+    assert.equal(at("2024"), publicRound(27));
 });
 
 test("statewide view maps reach by town and keeps small towns suppressed", () => {
@@ -113,8 +116,8 @@ test("statewide view maps reach by town and keeps small towns suppressed", () =>
         inputs(housing)
     );
     const town = (name: string) => p.mapData.find((d) => d.place === name);
-    assert.equal(town("Boston")?.network, 14);
-    assert.equal(town("Worcester")?.network, 11);
+    assert.equal(town("Boston")?.network, publicRound(14));
+    assert.equal(town("Worcester")?.network, publicRound(11));
     assert.equal(town("Lowell")?.network, null);
     assert.equal(town("Lowell")?.suppressed, true);
     assert.ok(p.mapData.every((d) => d.baseline == null));

@@ -75,8 +75,32 @@ Every point keeps its own `year` and `label` (e.g. "MCAS 2026", "Class of
 counts; color by `goodDirection`; no arrow if either year is missing or
 suppressed; no arrow for ACS 5-year estimates (labeled with their range);
 both years' groups must clear `MIN_GROUP_SIZE`; no change for counts under 10,
-and none when the difference itself is 1–9 (it would reveal that small group,
-see `docs/public-impact-data.md`).
+and none when the published (rounded) difference is under 10, 0 included (it
+could hide or reveal a small group, see "Disclosure control" below).
+
+## Disclosure control
+
+Hiding each count of 1–9 is not enough on its own: published figures can be
+subtracted from one another (a neighborhood from the "all" total, towns from
+the statewide total, one year's cumulative count from the next) to recover a
+hidden one. `src/lib/impact/networkData.ts` therefore:
+
+- Hides every BHG count under 10, **0 included** ("no data" for 0 but "hidden"
+  for 1–9 would tell the two apart), and rounds every other count to the
+  nearest 5 (`PUBLIC_ROUNDING`). Exact counts never reach the page.
+- Checks shares on exact counts (`publishablePct`) but computes the published
+  percent from the rounded counts, so a percent can't reveal an exact total.
+- Withholds the "all" total whenever one of the three focus neighborhoods is
+  hidden (`hideIfAnyHidden`), since the map shows each neighborhood.
+- Withholds "students housed": a second rounded count of the same families
+  narrows a hidden group. Salesforce `student_count` is empty today; decide
+  with BHG how to publish it before turning it back on.
+
+`tests/impact-disclosure.test.ts` brute-forces these attacks: for each hidden
+value 1–9 (and every value of anything else the public can't see) another
+hidden value must produce an identical public page. Known limit: the
+statewide view shows Boston as a whole; it stays safe because the 20
+non-focus Boston neighborhoods are never published one by one.
 
 ## Decisions to confirm with BHG
 

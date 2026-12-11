@@ -78,7 +78,7 @@ test("changes need both groups to clear MIN_GROUP_SIZE", () => {
     assert.ok(computeChange(rate, { value: 60, n: 10 }, { value: 50, n: 10 }));
 });
 
-test("never a change in a count under 10, nor a difference of 1-9", () => {
+test("never a change in a count under 10, nor a difference under 10 (0 included)", () => {
     assert.equal(
         changeBlockedReason(count, { value: 9, n: 9 }, { value: 30, n: 30 }),
         "smallGroup"
@@ -93,5 +93,9 @@ test("never a change in a count under 10, nor a difference of 1-9", () => {
         "smallDifference"
     );
     assert.ok(computeChange(count, { value: 120, n: 120 }, { value: 105, n: 105 }));
-    assert.ok(computeChange(count, { value: 105, n: 105 }, { value: 105, n: 105 }));
+    // Published counts are rounded: 105 -> 105 may hide 1-4 families either way.
+    assert.equal(
+        changeBlockedReason(count, { value: 105, n: 105 }, { value: 105, n: 105 }),
+        "smallDifference"
+    );
 });
