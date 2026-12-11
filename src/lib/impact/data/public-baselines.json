@@ -1,0 +1,970 @@
+{
+  "version": 1,
+  "retrieved": "2026-12-09",
+  "series": {
+    "dese.mcasEla38": {
+      "title": "MCAS grades 3–8 ELA: meeting or exceeding expectations",
+      "unit": "%",
+      "sourceUrl": "https://educationtocareer.data.mass.gov/d/i9w6-niyt",
+      "points": [
+        {
+          "geo": "Massachusetts",
+          "year": 2017,
+          "value": 49,
+          "n": 425349,
+          "label": "MCAS 2017"
+        },
+        {
+          "geo": "Boston",
+          "year": 2017,
+          "value": 31,
+          "n": 21177,
+          "label": "MCAS 2017"
+        },
+        {
+          "geo": "Boston",
+          "year": 2018,
+          "value": 34,
+          "n": 21363,
+          "label": "MCAS 2018"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2018,
+          "value": 51,
+          "n": 426356,
+          "label": "MCAS 2018"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2019,
+          "value": 52,
+          "n": 424052,
+          "label": "MCAS 2019"
+        },
+        {
+          "geo": "Boston",
+          "year": 2019,
+          "value": 35,
+          "n": 20995,
+          "label": "MCAS 2019"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2021,
+          "value": 46,
+          "n": 395744,
+          "label": "MCAS 2021"
+        },
+        {
+          "geo": "Boston",
+          "year": 2021,
+          "value": 31,
+          "n": 18699,
+          "label": "MCAS 2021"
+        },
+        {
+          "geo": "Boston",
+          "year": 2022,
+          "value": 29,
+          "n": 18840,
+          "label": "MCAS 2022"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2022,
+          "value": 41,
+          "n": 400101,
+          "label": "MCAS 2022"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2023,
+          "value": 42,
+          "n": 396861,
+          "label": "MCAS 2023"
+        },
+        {
+          "geo": "Boston",
+          "year": 2023,
+          "value": 29,
+          "n": 18095,
+          "label": "MCAS 2023"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2024,
+          "value": 39,
+          "n": 394665,
+          "label": "MCAS 2024"
+        },
+        {
+          "geo": "Boston",
+          "year": 2024,
+          "value": 27,
+          "n": 17595,
+          "label": "MCAS 2024"
+        },
+        {
+          "geo": "Boston",
+          "year": 2025,
+          "value": 29,
+          "n": 17710,
+          "label": "MCAS 2025"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2025,
+          "value": 42,
+          "n": 396309,
+          "label": "MCAS 2025"
+        },
+        {
+          "geo": "Boston",
+          "year": 2026,
+          "value": 29,
+          "n": 17763,
+          "label": "MCAS 2026"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2026,
+          "value": 40,
+          "n": 394230,
+          "label": "MCAS 2026"
+        }
+      ]
+    },
+    "dese.mcasMath38": {
+      "title": "MCAS grades 3–8 math: meeting or exceeding expectations",
+      "unit": "%",
+      "sourceUrl": "https://educationtocareer.data.mass.gov/d/i9w6-niyt",
+      "points": [
+        {
+          "geo": "Massachusetts",
+          "year": 2017,
+          "value": 48,
+          "n": 425411,
+          "label": "MCAS 2017"
+        },
+        {
+          "geo": "Boston",
+          "year": 2017,
+          "value": 31,
+          "n": 21212,
+          "label": "MCAS 2017"
+        },
+        {
+          "geo": "Boston",
+          "year": 2018,
+          "value": 32,
+          "n": 21421,
+          "label": "MCAS 2018"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2018,
+          "value": 48,
+          "n": 426545,
+          "label": "MCAS 2018"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2019,
+          "value": 49,
+          "n": 424089,
+          "label": "MCAS 2019"
+        },
+        {
+          "geo": "Boston",
+          "year": 2019,
+          "value": 33,
+          "n": 21009,
+          "label": "MCAS 2019"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2021,
+          "value": 33,
+          "n": 395490,
+          "label": "MCAS 2021"
+        },
+        {
+          "geo": "Boston",
+          "year": 2021,
+          "value": 20,
+          "n": 18678,
+          "label": "MCAS 2021"
+        },
+        {
+          "geo": "Boston",
+          "year": 2022,
+          "value": 24,
+          "n": 18900,
+          "label": "MCAS 2022"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2022,
+          "value": 39,
+          "n": 399938,
+          "label": "MCAS 2022"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2023,
+          "value": 41,
+          "n": 396955,
+          "label": "MCAS 2023"
+        },
+        {
+          "geo": "Boston",
+          "year": 2023,
+          "value": 26,
+          "n": 18134,
+          "label": "MCAS 2023"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2024,
+          "value": 41,
+          "n": 394754,
+          "label": "MCAS 2024"
+        },
+        {
+          "geo": "Boston",
+          "year": 2024,
+          "value": 26,
+          "n": 17646,
+          "label": "MCAS 2024"
+        },
+        {
+          "geo": "Boston",
+          "year": 2025,
+          "value": 28,
+          "n": 17792,
+          "label": "MCAS 2025"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2025,
+          "value": 41,
+          "n": 396348,
+          "label": "MCAS 2025"
+        },
+        {
+          "geo": "Boston",
+          "year": 2026,
+          "value": 29,
+          "n": 17785,
+          "label": "MCAS 2026"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2026,
+          "value": 41,
+          "n": 394111,
+          "label": "MCAS 2026"
+        }
+      ]
+    },
+    "dese.chronicAbsence": {
+      "title": "Chronically absent (missed 10%+ of school days), end of year",
+      "unit": "%",
+      "sourceUrl": "https://educationtocareer.data.mass.gov/d/ak6h-9k7x",
+      "points": [
+        {
+          "geo": "Massachusetts",
+          "year": 2018,
+          "value": 13.2,
+          "label": "Attendance 2017–18"
+        },
+        {
+          "geo": "Boston",
+          "year": 2018,
+          "value": 25.5,
+          "label": "Attendance 2017–18"
+        },
+        {
+          "geo": "Boston",
+          "year": 2019,
+          "value": 25.2,
+          "label": "Attendance 2018–19"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2019,
+          "value": 12.9,
+          "label": "Attendance 2018–19"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2020,
+          "value": 13,
+          "label": "Attendance 2019–20"
+        },
+        {
+          "geo": "Boston",
+          "year": 2020,
+          "value": 21.1,
+          "label": "Attendance 2019–20"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2021,
+          "value": 17.7,
+          "label": "Attendance 2020–21"
+        },
+        {
+          "geo": "Boston",
+          "year": 2021,
+          "value": 29.4,
+          "label": "Attendance 2020–21"
+        },
+        {
+          "geo": "Boston",
+          "year": 2022,
+          "value": 42.2,
+          "label": "Attendance 2021–22"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2022,
+          "value": 27.7,
+          "label": "Attendance 2021–22"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2023,
+          "value": 22.2,
+          "label": "Attendance 2022–23"
+        },
+        {
+          "geo": "Boston",
+          "year": 2023,
+          "value": 39,
+          "label": "Attendance 2022–23"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2024,
+          "value": 19.7,
+          "label": "Attendance 2023–24"
+        },
+        {
+          "geo": "Boston",
+          "year": 2024,
+          "value": 34.6,
+          "label": "Attendance 2023–24"
+        },
+        {
+          "geo": "Boston",
+          "year": 2025,
+          "value": 33,
+          "label": "Attendance 2024–25"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2025,
+          "value": 18.8,
+          "label": "Attendance 2024–25"
+        },
+        {
+          "geo": "Boston",
+          "year": 2026,
+          "value": 30.8,
+          "label": "Attendance 2025–26"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2026,
+          "value": 17.1,
+          "label": "Attendance 2025–26"
+        }
+      ]
+    },
+    "dese.graduation4yr": {
+      "title": "4-year adjusted cohort graduation rate",
+      "unit": "%",
+      "sourceUrl": "https://educationtocareer.data.mass.gov/d/n2xa-p822",
+      "points": [
+        {
+          "geo": "Boston",
+          "year": 2015,
+          "value": 75.7,
+          "n": 3114,
+          "label": "Class of 2015"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2015,
+          "value": 87.3,
+          "n": 72474,
+          "label": "Class of 2015"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2016,
+          "value": 87.5,
+          "n": 74045,
+          "label": "Class of 2016"
+        },
+        {
+          "geo": "Boston",
+          "year": 2016,
+          "value": 77.8,
+          "n": 3252,
+          "label": "Class of 2016"
+        },
+        {
+          "geo": "Boston",
+          "year": 2017,
+          "value": 78.6,
+          "n": 3162,
+          "label": "Class of 2017"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2017,
+          "value": 88.3,
+          "n": 73249,
+          "label": "Class of 2017"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2018,
+          "value": 87.9,
+          "n": 74641,
+          "label": "Class of 2018"
+        },
+        {
+          "geo": "Boston",
+          "year": 2018,
+          "value": 79.8,
+          "n": 3209,
+          "label": "Class of 2018"
+        },
+        {
+          "geo": "Boston",
+          "year": 2019,
+          "value": 79.4,
+          "n": 3161,
+          "label": "Class of 2019"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2019,
+          "value": 88,
+          "n": 75067,
+          "label": "Class of 2019"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2020,
+          "value": 89,
+          "n": 74232,
+          "label": "Class of 2020"
+        },
+        {
+          "geo": "Boston",
+          "year": 2020,
+          "value": 80.6,
+          "n": 2886,
+          "label": "Class of 2020"
+        },
+        {
+          "geo": "Boston",
+          "year": 2021,
+          "value": 83.1,
+          "n": 2980,
+          "label": "Class of 2021"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2021,
+          "value": 89.8,
+          "n": 74226,
+          "label": "Class of 2021"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2022,
+          "value": 90.1,
+          "n": 73901,
+          "label": "Class of 2022"
+        },
+        {
+          "geo": "Boston",
+          "year": 2022,
+          "value": 86,
+          "n": 2801,
+          "label": "Class of 2022"
+        },
+        {
+          "geo": "Boston",
+          "year": 2023,
+          "value": 83.9,
+          "n": 3019,
+          "label": "Class of 2023"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2023,
+          "value": 89.2,
+          "n": 72602,
+          "label": "Class of 2023"
+        },
+        {
+          "geo": "Boston",
+          "year": 2024,
+          "value": 84.9,
+          "n": 2796,
+          "label": "Class of 2024"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2024,
+          "value": 88.4,
+          "n": 73043,
+          "label": "Class of 2024"
+        },
+        {
+          "geo": "Boston",
+          "year": 2025,
+          "value": 86.8,
+          "n": 2916,
+          "label": "Class of 2025"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2025,
+          "value": 89.3,
+          "n": 76414,
+          "label": "Class of 2025"
+        }
+      ]
+    },
+    "dese.collegeByMarch": {
+      "title": "High school graduates enrolled in college by March after graduating",
+      "unit": "%",
+      "sourceUrl": "https://educationtocareer.data.mass.gov/d/kgrx-cg4a",
+      "points": [
+        {
+          "geo": "Boston",
+          "year": 2015,
+          "value": 65.4,
+          "n": 3228,
+          "label": "Class of 2015"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2015,
+          "value": 73.2,
+          "n": 65678,
+          "label": "Class of 2015"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2016,
+          "value": 72.9,
+          "n": 67052,
+          "label": "Class of 2016"
+        },
+        {
+          "geo": "Boston",
+          "year": 2016,
+          "value": 66.4,
+          "n": 3372,
+          "label": "Class of 2016"
+        },
+        {
+          "geo": "Boston",
+          "year": 2017,
+          "value": 68,
+          "n": 3366,
+          "label": "Class of 2017"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2017,
+          "value": 73.6,
+          "n": 67061,
+          "label": "Class of 2017"
+        },
+        {
+          "geo": "Boston",
+          "year": 2018,
+          "value": 66.1,
+          "n": 3567,
+          "label": "Class of 2018"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2018,
+          "value": 72.3,
+          "n": 67914,
+          "label": "Class of 2018"
+        },
+        {
+          "geo": "Boston",
+          "year": 2019,
+          "value": 63.6,
+          "n": 3515,
+          "label": "Class of 2019"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2019,
+          "value": 72.2,
+          "n": 68233,
+          "label": "Class of 2019"
+        },
+        {
+          "geo": "Boston",
+          "year": 2020,
+          "value": 50.5,
+          "n": 3328,
+          "label": "Class of 2020"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2020,
+          "value": 64,
+          "n": 68405,
+          "label": "Class of 2020"
+        },
+        {
+          "geo": "Boston",
+          "year": 2021,
+          "value": 49.8,
+          "n": 3416,
+          "label": "Class of 2021"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2021,
+          "value": 62.7,
+          "n": 68947,
+          "label": "Class of 2021"
+        },
+        {
+          "geo": "Boston",
+          "year": 2022,
+          "value": 50.1,
+          "n": 3231,
+          "label": "Class of 2022"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2022,
+          "value": 62.4,
+          "n": 68919,
+          "label": "Class of 2022"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2023,
+          "value": 63.2,
+          "n": 66858,
+          "label": "Class of 2023"
+        },
+        {
+          "geo": "Boston",
+          "year": 2023,
+          "value": 51.9,
+          "n": 3301,
+          "label": "Class of 2023"
+        },
+        {
+          "geo": "Boston",
+          "year": 2024,
+          "value": 51.6,
+          "n": 3237,
+          "label": "Class of 2024"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2024,
+          "value": 63.5,
+          "n": 66801,
+          "label": "Class of 2024"
+        },
+        {
+          "geo": "Boston",
+          "year": 2025,
+          "value": 44,
+          "n": 3702,
+          "label": "Class of 2025"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2025,
+          "value": 57.7,
+          "n": 71405,
+          "label": "Class of 2025"
+        }
+      ]
+    },
+    "dese.homelessStudents": {
+      "title": "Homeless students enrolled in MA public schools (McKinney-Vento)",
+      "unit": "count",
+      "sourceUrl": "https://www.doe.mass.edu/sfs/mv/",
+      "points": [
+        {
+          "geo": "Massachusetts",
+          "year": 2023,
+          "value": 25214,
+          "label": "McKinney-Vento 2022–23"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2024,
+          "value": 31605,
+          "label": "McKinney-Vento 2023–24"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2025,
+          "value": 33679,
+          "label": "McKinney-Vento 2024–25"
+        },
+        {
+          "geo": "Massachusetts",
+          "year": 2026,
+          "value": 26547,
+          "label": "McKinney-Vento 2025–26"
+        }
+      ]
+    },
+    "der.unemployment": {
+      "title": "Unemployment rate, Boston city, annual average",
+      "unit": "%",
+      "sourceUrl": "https://lmi.dua.eol.mass.gov/lmi/LaborForceAndUnemployment",
+      "points": [
+        {
+          "geo": "Boston",
+          "year": 2018,
+          "value": 3,
+          "label": "LAUS 2018 annual average"
+        },
+        {
+          "geo": "Boston",
+          "year": 2019,
+          "value": 2.7,
+          "label": "LAUS 2019 annual average"
+        },
+        {
+          "geo": "Boston",
+          "year": 2020,
+          "value": 9.7,
+          "label": "LAUS 2020 annual average"
+        },
+        {
+          "geo": "Boston",
+          "year": 2021,
+          "value": 5.4,
+          "label": "LAUS 2021 annual average"
+        },
+        {
+          "geo": "Boston",
+          "year": 2022,
+          "value": 3.5,
+          "label": "LAUS 2022 annual average"
+        },
+        {
+          "geo": "Boston",
+          "year": 2023,
+          "value": 3.4,
+          "label": "LAUS 2023 annual average"
+        },
+        {
+          "geo": "Boston",
+          "year": 2024,
+          "value": 3.8,
+          "label": "LAUS 2024 annual average"
+        },
+        {
+          "geo": "Boston",
+          "year": 2025,
+          "value": 4.4,
+          "label": "LAUS 2025 annual average"
+        }
+      ]
+    },
+    "acs.homeownership": {
+      "title": "Owner-occupied share of occupied housing units",
+      "unit": "%",
+      "sourceUrl": "https://data.boston.gov/dataset/2025-boston-population-estimates-neighborhood-level",
+      "points": [
+        {
+          "geo": "Roxbury",
+          "year": 2023,
+          "value": 24.5,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        },
+        {
+          "geo": "Dorchester",
+          "year": 2023,
+          "value": 38.4,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        },
+        {
+          "geo": "Mattapan",
+          "year": 2023,
+          "value": 46.7,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        },
+        {
+          "geo": "all",
+          "year": 2023,
+          "value": 35.6,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        }
+      ]
+    },
+    "acs.poverty": {
+      "title": "People below the poverty line",
+      "unit": "%",
+      "sourceUrl": "https://data.boston.gov/dataset/2025-boston-population-estimates-neighborhood-level",
+      "points": [
+        {
+          "geo": "Roxbury",
+          "year": 2023,
+          "value": 27.8,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        },
+        {
+          "geo": "Dorchester",
+          "year": 2023,
+          "value": 19.9,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        },
+        {
+          "geo": "Mattapan",
+          "year": 2023,
+          "value": 15.8,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        },
+        {
+          "geo": "all",
+          "year": 2023,
+          "value": 21.5,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        }
+      ]
+    },
+    "acs.householdsUnder25k": {
+      "title": "Households with income under $25,000",
+      "unit": "%",
+      "sourceUrl": "https://data.boston.gov/dataset/2025-boston-population-estimates-neighborhood-level",
+      "points": [
+        {
+          "geo": "Roxbury",
+          "year": 2023,
+          "value": 34.8,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        },
+        {
+          "geo": "Dorchester",
+          "year": 2023,
+          "value": 23.2,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        },
+        {
+          "geo": "Mattapan",
+          "year": 2023,
+          "value": 17.1,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        },
+        {
+          "geo": "all",
+          "year": 2023,
+          "value": 25.7,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        }
+      ]
+    },
+    "acs.uninsured": {
+      "title": "People without health insurance",
+      "unit": "%",
+      "sourceUrl": "https://data.boston.gov/dataset/2025-boston-population-estimates-neighborhood-level",
+      "points": [
+        {
+          "geo": "Roxbury",
+          "year": 2023,
+          "value": 4.2,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        },
+        {
+          "geo": "Dorchester",
+          "year": 2023,
+          "value": 4.5,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        },
+        {
+          "geo": "Mattapan",
+          "year": 2023,
+          "value": 2.7,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        },
+        {
+          "geo": "all",
+          "year": 2023,
+          "value": 4.2,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        }
+      ]
+    },
+    "acs.bachelorsPlus": {
+      "title": "Adults 25+ with a bachelor's degree or higher",
+      "unit": "%",
+      "sourceUrl": "https://data.boston.gov/dataset/2025-boston-population-estimates-neighborhood-level",
+      "points": [
+        {
+          "geo": "Roxbury",
+          "year": 2023,
+          "value": 27.8,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        },
+        {
+          "geo": "Dorchester",
+          "year": 2023,
+          "value": 34.1,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        },
+        {
+          "geo": "Mattapan",
+          "year": 2023,
+          "value": 25.4,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        },
+        {
+          "geo": "all",
+          "year": 2023,
+          "value": 31.4,
+          "label": "ACS 2019–2023 (5-yr)",
+          "range": "2019–2023"
+        }
+      ]
+    }
+  }
+}
