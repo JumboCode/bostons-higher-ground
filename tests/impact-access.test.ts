@@ -28,9 +28,12 @@ const { middleware } = load(
 ) as typeof import("../src/middleware");
 loader._load = original;
 test("public impact does not depend on a working authenticated session", async () => {
-    const response = await middleware(
-        new NextRequest("http://localhost/impact?design=c")
-    );
-    assert.equal(response.status, 200);
+    for (const path of ["/impact?design=c", "/impact/sources?area=housing"]) {
+        const response = await middleware(
+            new NextRequest(`http://localhost${path}`)
+        );
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get("location"), null);
+    }
     assert.equal(authCalls, 0);
 });

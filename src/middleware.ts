@@ -3,7 +3,7 @@ import { isAdmin } from "./lib/checkPermissions";
 import { NextResponse, NextRequest } from "next/server";
 
 // "/onboarding" only redirects to verify-invite, so it is safe to leave public.
-const PUBLIC_ROUTES = ["/login", "/onboarding", "/onboarding/verify-invite", "/reset-password", "/impact"];
+const PUBLIC_ROUTES = ["/login", "/onboarding", "/onboarding/verify-invite", "/reset-password", "/impact", "/impact/sources"];
 const ADMIN_ROUTE = "/admin";
 const OVERVIEW_ROUTE = "/reports/overview";
 
@@ -12,7 +12,8 @@ export async function middleware(req: NextRequest) {
     const isLoginRoute = path === "/login";
 
     // Public housing aggregates must not depend on the auth service/session DB.
-    if (path === "/impact") return NextResponse.next();
+    if (path === "/impact" || path === "/impact/sources")
+        return NextResponse.next();
 
     const session = await auth.api.getSession({ headers: req.headers });
 

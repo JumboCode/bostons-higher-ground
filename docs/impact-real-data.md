@@ -10,8 +10,8 @@ shape: `src/app/impact/page.tsx` now builds the payload with
 
 Every registry metric carries `source` (name, link, type, BHG cadence),
 `aggregation` and `goodDirection` (`src/lib/impact/measurements.ts`, merged into
-`IMPACT_METRICS`). The page renders them as the **Sources** section under the
-dashboard. Cadence wording is BHG's: monthly / quarterly / twice yearly /
+`IMPACT_METRICS`). The **Sources** page (`/impact/sources`, linked under the
+dashboard) lists them. Cadence wording is BHG's: monthly / quarterly / twice yearly /
 annually / every 3–5 years.
 
 | Area | Metric | Source | Geography |
@@ -142,3 +142,24 @@ need source yet). Values come from the same payload as the KPIs, so area, place
 and year all drive it, and Reach is cumulative through the selected year.
 Places with 1–9 families get a hollow berry ring, no color and no number, and
 never feed Gap. Layer math lives in `src/lib/impact/mapLayers.ts` (tested).
+
+## Languages
+
+The language dropdown offers English, Spanish, Portuguese and Haitian Creole,
+starting from the browser's language (`src/lib/impact/i18n/`). Text is keyed by
+its English wording in `messages/<code>.json`; anything missing shows in English.
+The three translations are machine drafts and say so on the page. Add a language
+to `REVIEWED_LOCALES` once BHG has checked it.
+
+Cape Verdean Creole is listed as "coming soon": no machine translation service
+covers it, so it needs a human translator. When `messages/kea.json` is ready, add
+it to `messages.ts` and remove `ready: false` in `locales.ts`.
+
+For the wording review and the translators, export every text to a spreadsheet:
+
+```sh
+node --import tsx scripts/export-impact-copy.ts impact-copy.csv
+```
+
+Changing English text means updating its key in each language file;
+`tests/impact-i18n.test.ts` lists what is missing.

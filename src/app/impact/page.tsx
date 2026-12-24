@@ -15,10 +15,12 @@ import { getAllData } from "@/lib/getAllData";
 import { getEducationData } from "@/lib/getEducationData";
 import { PUBLIC_SNAPSHOT } from "@/lib/impact/publicBaselines";
 import type { RawImpactSearchParams } from "@/lib/impact/query";
+import { getRequestMessages } from "@/lib/impact/i18n/server";
 import { buildImpactDashboardPayload } from "@/lib/impact/realData";
 import { gateDashboardPayload } from "@/lib/impact/sampleGate";
 
 import ImpactDashboard from "./components/ImpactDashboard";
+import { LanguageProvider } from "./components/LanguageProvider";
 
 /** A database outage shows public data with BHG figures marked unavailable. */
 async function loadOrNull<T>(
@@ -39,7 +41,8 @@ export default async function Impact({
     searchParams: Promise<RawImpactSearchParams>;
 }) {
     const params = await searchParams;
-    const [housing, education] = await Promise.all([
+    const [{ locale, messages }, housing, education] = await Promise.all([
+        getRequestMessages(),
         loadOrNull(() => getAllData(), "housing records"),
         loadOrNull(() => getEducationData(), "education tables"),
     ]);
@@ -56,8 +59,10 @@ export default async function Impact({
     const payload = gateDashboardPayload(rawPayload);
 
     return (
-        <main className="min-h-screen bg-bhg-canvas text-bhg-ink">
-            <ImpactDashboard payload={payload} />
+        <main lang={locale} className="min-h-screen bg-bhg-canvas text-bhg-ink">
+            <LanguageProvider locale={locale} messages={messages}>
+                <ImpactDashboard payload={payload} />
+            </LanguageProvider>
         </main>
     );
 }

@@ -8,6 +8,7 @@
 // Privacy: a suppressed reach (1-9) never gets a color or a number, and never
 // feeds Gap, so Gap can't be used to recover it.
 
+import { english, type Translate } from "./i18n/translate";
 import { IMPACT } from "./mapShared";
 import type { MapNeighborhoodDatum } from "./metrics";
 
@@ -88,18 +89,21 @@ export function gapLabel(g: number | undefined): string {
 /** "Roxbury: Need 29% · Reach 58 · Gap high": one line per layer, suppression-safe. */
 export function hoverSummary(
     data: readonly MapNeighborhoodDatum[],
-    place: string
+    place: string,
+    t: Translate = english
 ): string {
     const d = data.find((x) => x.place === place);
     const need =
         d?.baseline != null
-            ? `Need ${Math.round(d.baseline * 10) / 10}%`
-            : "Need: no data";
+            ? t("Need {n}%", { n: Math.round(d.baseline * 10) / 10 })
+            : t("Need: no data");
     const reach = d?.suppressed
-        ? "Reach: under 10"
+        ? t("Reach: under 10")
         : d?.network != null
-          ? `Reach ${d.network.toLocaleString("en-US")}`
-          : "Reach: no data";
-    const gap = gapLabel(layerValues(data, "gap").get(place));
-    return `${place}: ${need} · ${reach} · Gap ${gap}`;
+          ? t("Reach {n}", { n: d.network.toLocaleString("en-US") })
+          : t("Reach: no data");
+    const gap = t("Gap {level}", {
+        level: t(gapLabel(layerValues(data, "gap").get(place))),
+    });
+    return `${place}: ${need} · ${reach} · ${gap}`;
 }

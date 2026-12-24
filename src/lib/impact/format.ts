@@ -6,6 +6,7 @@ import type {
     MetricUnit,
     MetricValue,
 } from "./metrics";
+import { english, type Translate } from "./i18n/translate";
 import type { Area, PlaceFilter } from "./query";
 
 export const LIFE_STAGE_ORDER: readonly LifeStage[] = [
@@ -86,13 +87,16 @@ export function primaryKpiValue(
  * "What year is this and what does it include?" (Nicole): the value's source
  * year, what it covers, and the ACS 5-year range. Null for sample values.
  */
-export function valueContext(value: MetricValue | undefined): string | null {
+export function valueContext(
+    value: MetricValue | undefined,
+    t: Translate = english
+): string | null {
     if (!value || value.sample) return null;
     const parts = [value.asOfLabel, value.geography].filter(
         (p): p is string => Boolean(p)
     );
     if (value.range) parts.push("5-year estimate, not compared year over year");
-    return parts.length ? parts.join(" · ") : null;
+    return parts.length ? parts.map((p) => t(p)).join(" · ") : null;
 }
 
 export type KpiDisplay = {
@@ -109,7 +113,8 @@ export type KpiDisplay = {
 /** Resolve everything a KPI card needs to render cleanly, including empty states. */
 export function resolveKpiDisplay(
     metric: ImpactMetric,
-    value: MetricValue | undefined
+    value: MetricValue | undefined,
+    t: Translate = english
 ): KpiDisplay {
     const num = primaryKpiValue(metric, value);
     const suppressed = value?.unavailableReason === "suppressed";
@@ -122,22 +127,22 @@ export function resolveKpiDisplay(
             ? "Hidden for privacy (small group)"
             : (metric.emptyHint ?? metric.caption);
         return {
-            context: suppressed ? null : valueContext(value),
+            context: suppressed ? null : valueContext(value, t),
             text: "—",
             isEmpty: true,
             isSample: false,
-            caption,
+            caption: t(caption),
             needsDefinition,
             suppressed,
         };
     }
 
     return {
-        context: valueContext(value),
+        context: valueContext(value, t),
         text: formatMetricNumber(num, metric.unit, metric.scaleMax),
         isEmpty: false,
         isSample: Boolean(value?.sample),
-        caption: metric.caption,
+        caption: t(metric.caption),
         needsDefinition,
         suppressed: false,
     };

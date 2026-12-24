@@ -12,10 +12,14 @@ const MAX = 8;
 export default function MapZoom({
     children,
     aspect = "4 / 3",
+    zoomInLabel = "Zoom in",
+    zoomOutLabel = "Zoom out",
 }: {
     children: React.ReactNode;
     /** CSS aspect-ratio of the visible box; match the SVG viewBox so nothing is cropped. */
     aspect?: string;
+    zoomInLabel?: string;
+    zoomOutLabel?: string;
 }) {
     const [z, setZ] = useState(MIN);
     const zRef = useRef(MIN);
@@ -115,7 +119,7 @@ export default function MapZoom({
             <div className="absolute right-2 top-2 flex flex-col gap-1">
                 <button
                     type="button"
-                    aria-label="Zoom in"
+                    aria-label={zoomInLabel}
                     className={btn}
                     disabled={z >= MAX}
                     onClick={() => center(z * 2)}
@@ -124,7 +128,7 @@ export default function MapZoom({
                 </button>
                 <button
                     type="button"
-                    aria-label="Zoom out"
+                    aria-label={zoomOutLabel}
                     className={btn}
                     disabled={z <= MIN}
                     onClick={() => center(z / 2)}
