@@ -9,6 +9,7 @@ import {
 } from "@/lib/impact/metrics";
 
 import ChangeBadge from "./ChangeBadge";
+import { useT } from "./LanguageProvider";
 
 const ACCENT_BAR: Record<LayerAccent, string> = {
     pink: "bg-bhg-pink",
@@ -29,8 +30,9 @@ export default function KpiCard({
     value,
     horizontal = false,
 }: KpiCardProps) {
+    const t = useT();
     const meta = LAYER_META[metric.layer];
-    const display = resolveKpiDisplay(metric, value);
+    const display = resolveKpiDisplay(metric, value, t);
 
     return (
         <article className="flex flex-col overflow-hidden rounded-2xl border border-black/5 bg-white shadow-xs">
@@ -38,16 +40,16 @@ export default function KpiCard({
             <div className="flex flex-1 flex-col p-4">
                 <div className="flex items-start justify-between gap-2">
                     <h2 className="text-[11px] font-bold tracking-wider text-bhg-ink uppercase">
-                        {meta.label}
+                        {t(meta.label)}
                     </h2>
                     {display.isSample && (
                         <span className="shrink-0 text-[10px] font-medium text-neutral-500">
-                            ◊ sample
+                            ◊ {t("sample")}
                         </span>
                     )}
                 </div>
                 <p className="mt-0.5 text-xs text-neutral-500">
-                    {meta.question}
+                    {t(meta.question)}
                 </p>
 
                 <div
@@ -89,7 +91,7 @@ export default function KpiCard({
                 {display.needsDefinition && (
                     <div className="mt-2.5">
                         <span className="inline-block rounded-full bg-bhg-yellow-200 px-2.5 py-0.5 text-[10px] font-bold text-bhg-ink">
-                            Needs definition
+                            {t("Needs definition")}
                         </span>
                     </div>
                 )}

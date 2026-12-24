@@ -10,6 +10,7 @@ import type { BreakdownItem } from "@/lib/impact/networkData";
 import { SOURCE_KIND_LABELS } from "@/lib/impact/sources";
 
 import ChangeBadge from "./ChangeBadge";
+import { useT } from "./LanguageProvider";
 
 type DetailMetricsProps = {
     areaConfig: AreaConfig;
@@ -18,14 +19,16 @@ type DetailMetricsProps = {
     breakdowns?: Record<string, BreakdownItem[]>;
 };
 
-function emptyText(metric: ImpactMetric, value: MetricValue | undefined) {
-    if (metric.status === "needsDefinition") return null;
-    if (value?.unavailableReason === "suppressed")
-        return "Hidden for privacy (small group)";
-    return metric.emptyHint ?? "Not published yet";
-}
+/** BHG's own figures are teal, public baselines pink, as in the charts above. */
+const accentOf = (metric: ImpactMetric) =>
+    metric.source.kind === "public"
+        ? { bar: "bg-bhg-pink", text: "text-bhg-pink-dark" }
+        : { bar: "bg-bhg-teal", text: "text-bhg-teal-dark" };
 
-function DetailRow({
+const numberOf = (value: MetricValue | undefined) =>
+    value?.network ?? value?.baseline ?? null;
+
+function DetailCard({
     metric,
     value,
     breakdown,
@@ -34,74 +37,114 @@ function DetailRow({
     value: MetricValue | undefined;
     breakdown?: BreakdownItem[];
 }) {
-    const num = value ? (value.network ?? value.baseline ?? null) : null;
-    const context = valueContext(value);
-    const needsDefinition =
-        metric.status === "needsDefinition" ||
-        value?.unavailableReason === "needsDefinition";
+    const t = useT();
+    const num = numberOf(value);
+    const context = valueContext(value, t);
+    const accent = accentOf(metric);
 
     return (
-        <div className="flex flex-col gap-1 py-2">
-            <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                    <p className="text-xs font-semibold leading-tight text-bhg-ink">
-                        {metric.label}
-                    </p>
-                    <p className="mt-0.5 text-[10px] leading-snug text-neutral-500">
-                        {metric.caption} · {SOURCE_KIND_LABELS[metric.source.kind]}
-                    </p>
-                </div>
-                {!breakdown?.length && (
-                    <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
-                        <span className="text-sm font-extrabold tabular-nums text-bhg-ink">
-                            {formatMetricNumber(num, metric.unit, metric.scaleMax)}
-                            {value?.sample && num != null ? " ◊" : ""}
-                        </span>
-                        <ChangeBadge value={value} />
-                    </div>
-                )}
-            </div>
+        <article
+            className={`flex flex-col rounded-xl bg-bhg-canvas p-4 ${
+                breakdown?.length ? "sm:col-span-2" : ""
+            }`}
+        >
+            <h3 className="text-sm font-bold leading-tight text-bhg-ink">
+                {t(metric.label)}
+            </h3>
             {breakdown?.length ? (
-                <ul className="mt-1 flex flex-col gap-1">
+                <ul className="mt-3 flex flex-col gap-2">
                     {breakdown.map((item) => (
                         <li
                             key={item.label}
-                            className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_2.5rem] items-center gap-2 text-[11px]"
+                            className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_2.5rem] items-center gap-2 text-xs"
                         >
-                            <span className="truncate text-bhg-ink">{item.label}</span>
-                            <span className="h-2 overflow-hidden rounded-full bg-bhg-canvas">
+                            <span className="text-bhg-ink">{t(item.label)}</span>
+                            <span className="h-2.5 overflow-hidden rounded-full bg-white">
                                 <span
-                                    className="block h-full rounded-full bg-bhg-teal"
+                                    className={`block h-full rounded-full ${accent.bar}`}
                                     style={{ width: `${item.pct}%` }}
                                 />
                             </span>
-                            <span className="text-right font-bold tabular-nums text-bhg-teal-dark">
+                            <span
+                                className={`text-right font-bold tabular-nums ${accent.text}`}
+                            >
                                 {item.pct}%
                             </span>
                         </li>
                     ))}
                 </ul>
-            ) : null}
-            {needsDefinition ? (
-                <span className="inline-block w-fit rounded-full bg-bhg-yellow-200 px-2.5 py-0.5 text-[10px] font-bold text-bhg-ink">
-                    Needs definition
-                </span>
-            ) : num == null && !breakdown?.length ? (
-                <p className="text-[10px] text-neutral-500">
-                    {emptyText(metric, value)}
-                </p>
-            ) : null}
-            {context && (
-                <p className="text-[10px] text-neutral-500">{context}</p>
+            ) : (
+                <>
+                    <div className="mt-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                        <p
+                            className={`text-3xl font-extrabold tracking-tight tabular-nums ${accent.text}`}
+                        >
+                            {formatMetricNumber(num, metric.unit, metric.scaleMax)}
+                            {value?.sample ? " ◊" : ""}
+                        </p>
+                        <ChangeBadge value={value} />
+                    </div>
+                    {metric.unit === "%" && num != null && (
+                        <div
+                            aria-hidden
+                            className="mt-2 h-2 overflow-hidden rounded-full bg-white"
+                        >
+                            <div
+                                className={`h-full rounded-full ${accent.bar}`}
+                                style={{
+                                    width: `${Math.max(0, Math.min(100, num))}%`,
+                                }}
+                            />
+                        </div>
+                    )}
+                </>
             )}
-        </div>
+            <p className="mt-2 text-xs leading-snug text-neutral-700">
+                {t(metric.caption)}
+            </p>
+            <p className="mt-1 text-[11px] leading-snug text-neutral-600">
+                {[
+                    // "Salesforce, 2026 to date" already names the source.
+                    !value?.asOfLabel?.startsWith("Salesforce") &&
+                        t(SOURCE_KIND_LABELS[metric.source.kind]),
+                    context,
+                ]
+                    .filter(Boolean)
+                    .join(" · ")}
+            </p>
+        </article>
+    );
+}
+
+/** One line for a measure with nothing to show yet, and why. */
+function PendingRow({
+    metric,
+    value,
+}: {
+    metric: ImpactMetric;
+    value: MetricValue | undefined;
+}) {
+    const t = useT();
+    const reason =
+        metric.status === "needsDefinition" ||
+        value?.unavailableReason === "needsDefinition"
+            ? "Needs definition"
+            : value?.unavailableReason === "suppressed"
+              ? "Hidden for privacy (small group)"
+              : (metric.emptyHint ?? "Not published yet");
+    return (
+        <li className="text-xs leading-snug text-neutral-600">
+            <span className="font-semibold text-bhg-ink">{t(metric.label)}</span>
+            {": "}
+            {t(metric.caption)} ({t(reason)})
+        </li>
     );
 }
 
 /**
  * Extra measures for the selected area (#129): BHG's own Salesforce housing
  * metrics, the other public baselines from BHG's tables, and HG survey
- * measures that still need definition.
+ * measures. Measures with a figure get a card; the rest are listed below.
  */
 export default function DetailMetrics({
     areaConfig,
@@ -109,25 +152,50 @@ export default function DetailMetrics({
     values,
     breakdowns,
 }: DetailMetricsProps) {
+    const t = useT();
     if (metrics.length === 0) return null;
+    const hasFigure = (m: ImpactMetric) =>
+        numberOf(values[m.id]) != null || Boolean(breakdowns?.[m.id]?.length);
+    const shown = metrics.filter(hasFigure);
+    const pending = metrics.filter((m) => !hasFigure(m));
+    const title = t("More {area} measures", { area: t(areaConfig.name) });
+
     return (
         <section
-            aria-label={`More ${areaConfig.name} measures`}
+            aria-label={title}
             className="rounded-2xl border border-black/5 bg-white p-4 shadow-xs"
         >
-            <h2 className="text-sm font-extrabold tracking-tight text-bhg-ink">
-                More {areaConfig.name} measures
+            <h2 className="text-base font-extrabold tracking-tight text-bhg-ink">
+                {title}
             </h2>
-            <div className="mt-2 grid grid-cols-1 gap-x-6 divide-y divide-black/5 md:grid-cols-2 md:divide-y-0">
-                {metrics.map((metric) => (
-                    <DetailRow
-                        key={metric.id}
-                        metric={metric}
-                        value={values[metric.id]}
-                        breakdown={breakdowns?.[metric.id]}
-                    />
-                ))}
-            </div>
+            {shown.length > 0 && (
+                <div className="mt-3 grid grid-flow-row-dense grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {shown.map((metric) => (
+                        <DetailCard
+                            key={metric.id}
+                            metric={metric}
+                            value={values[metric.id]}
+                            breakdown={breakdowns?.[metric.id]}
+                        />
+                    ))}
+                </div>
+            )}
+            {pending.length > 0 && (
+                <div className="mt-4">
+                    <h3 className="text-xs font-bold text-bhg-ink">
+                        {t("Not available yet")}
+                    </h3>
+                    <ul className="mt-1.5 flex flex-col gap-1">
+                        {pending.map((metric) => (
+                            <PendingRow
+                                key={metric.id}
+                                metric={metric}
+                                value={values[metric.id]}
+                            />
+                        ))}
+                    </ul>
+                </div>
+            )}
         </section>
     );
 }

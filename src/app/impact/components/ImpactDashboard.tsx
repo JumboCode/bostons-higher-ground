@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
 
@@ -14,6 +15,7 @@ import {
 import {
     DEFAULT_YEAR,
     impactDashboardHref,
+    sourcesHref,
     type Area,
     type ImpactDashboardQuery,
     type PlaceFilter,
@@ -26,15 +28,16 @@ import DetailMetrics from "./DetailMetrics";
 import DosageChart from "./DosageChart";
 import FooterStrip from "./FooterStrip";
 import KpiCard from "./KpiCard";
+import { useT } from "./LanguageProvider";
 import MapPanel from "./MapPanel";
 import MobileTabBar from "./MobileTabBar";
-import SourcesSection from "./SourcesSection";
 
 type ImpactDashboardProps = {
     payload: ImpactDashboardPayload;
 };
 
 export default function ImpactDashboard({ payload }: ImpactDashboardProps) {
+    const t = useT();
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
     const [optimisticQuery, setOptimisticQuery] = useOptimistic<
@@ -92,6 +95,14 @@ export default function ImpactDashboard({ payload }: ImpactDashboardProps) {
                 onSelectYear={handleSelectYear}
                 yearBasis={payload.yearBasis}
             />
+
+            {/* What the visitor is looking at (moved here from the sidebar tabs). */}
+            <div className="lg:pl-61">
+                <h2 className="text-lg font-extrabold tracking-tight text-bhg-ink">
+                    {t(areaConfig.name)}
+                </h2>
+                <p className="text-sm text-neutral-600">{t(areaConfig.subtitle)}</p>
+            </div>
 
             {/* Desktop layout (PDF page 1): left rail + 5 KPIs + 3 panels + footer strip */}
             <div className="hidden lg:flex lg:items-start lg:gap-5">
@@ -219,11 +230,15 @@ export default function ImpactDashboard({ payload }: ImpactDashboardProps) {
                 )}
             </div>
 
-            {/* Definitions area at the bottom of Brandy's design (#129). */}
-            <SourcesSection
-                area={payload.query.area}
-                publicDataRetrieved={payload.publicDataRetrieved}
-            />
+            <p className="text-xs leading-relaxed text-neutral-600 lg:pl-61">
+                {t("BHG counts are rounded to the nearest 5, and groups under 10 are hidden for privacy.")}{" "}
+                <Link
+                    href={sourcesHref(optimisticQuery, defaultYear)}
+                    className="font-semibold text-bhg-pink-dark underline underline-offset-2"
+                >
+                    {t("See where every number comes from")}
+                </Link>
+            </p>
 
             <MobileTabBar
                 activeLayer={mobileLayer}

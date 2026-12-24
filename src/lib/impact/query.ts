@@ -140,3 +140,28 @@ export function impactDashboardHref(
     const qs = params.toString();
     return qs ? `/impact?${qs}` : "/impact";
 }
+
+/** Sources page link that remembers the dashboard's filters. */
+export function sourcesHref(
+    query: ImpactDashboardQuery,
+    defaultYear: string = DEFAULT_YEAR
+): string {
+    return impactDashboardHref({}, query, defaultYear).replace(
+        "/impact",
+        "/impact/sources"
+    );
+}
+
+/**
+ * Dashboard link for the sources page's "back" link, from its own (untrusted)
+ * params. The sources page doesn't load data, so any four-digit year is passed
+ * on and the dashboard checks it.
+ */
+export function backToDashboardHref(raw: RawImpactSearchParams): string {
+    const year = firstParam(raw.year);
+    const query = parseImpactQuery(raw, {
+        availableYears: year && /^\d{4}$/.test(year) ? [year] : [],
+        defaultYear: "",
+    });
+    return impactDashboardHref({}, query, "");
+}

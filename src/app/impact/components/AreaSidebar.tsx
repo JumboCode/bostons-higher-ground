@@ -3,6 +3,8 @@
 import { AREA_CONFIGS } from "@/lib/impact/metrics";
 import type { Area } from "@/lib/impact/query";
 
+import { useT } from "./LanguageProvider";
+
 type AreaSidebarProps = {
     activeArea: Area;
     onSelectArea: (area: Area) => void;
@@ -15,11 +17,12 @@ export default function AreaSidebar({
     onSelectArea,
     hasSampleData,
 }: AreaSidebarProps) {
+    const t = useT();
     return (
         <aside className="hidden lg:flex lg:w-56 lg:shrink-0 lg:flex-col lg:gap-4">
-            <nav aria-label="Six impact areas" className="flex flex-col gap-1.5">
+            <nav aria-label={t("Six impact areas")} className="flex flex-col gap-1.5">
                 <p className="px-2 pb-1 text-[10px] font-bold tracking-wider text-neutral-500 uppercase">
-                    Six impact areas
+                    {t("Six impact areas")}
                 </p>
                 {AREA_CONFIGS.map((area) => {
                     const selected = area.id === activeArea;
@@ -45,19 +48,8 @@ export default function AreaSidebar({
                             >
                                 {area.badge}
                             </span>
-                            <span className="min-w-0">
-                                <span className="block truncate text-xs font-bold leading-tight">
-                                    {area.name}
-                                </span>
-                                <span
-                                    className={`mt-0.5 block truncate text-[10px] leading-tight ${
-                                        selected
-                                            ? "text-bhg-ink/80"
-                                            : "text-neutral-500"
-                                    }`}
-                                >
-                                    {area.subtitle}
-                                </span>
+                            <span className="min-w-0 text-xs font-bold leading-tight">
+                                {t(area.name)}
                             </span>
                         </button>
                     );
@@ -66,7 +58,7 @@ export default function AreaSidebar({
 
             <div className="rounded-2xl border border-black/5 bg-white p-3.5 shadow-xs">
                 <p className="text-[10px] font-bold tracking-wider text-neutral-500 uppercase">
-                    How to read
+                    {t("How to read")}
                 </p>
                 <ul className="mt-2.5 space-y-2 text-[11px] text-neutral-700">
                     <li className="flex items-center gap-2">
@@ -74,14 +66,14 @@ export default function AreaSidebar({
                             aria-hidden
                             className="h-2 w-4 shrink-0 rounded-full bg-bhg-pink"
                         />
-                        <span>Community baseline</span>
+                        <span>{t("Community baseline")}</span>
                     </li>
                     <li className="flex items-center gap-2">
                         <span
                             aria-hidden
                             className="h-2 w-4 shrink-0 rounded-full bg-bhg-teal"
                         />
-                        <span>Network participants</span>
+                        <span>{t("Network participants")}</span>
                     </li>
                     <li className="flex items-center gap-2">
                         <span
@@ -90,7 +82,7 @@ export default function AreaSidebar({
                         >
                             <span className="h-3.5 w-0.5 rounded-full bg-bhg-ink" />
                         </span>
-                        <span>Benchmark</span>
+                        <span>{t("Benchmark")}</span>
                     </li>
                     {hasSampleData && (
                         <li className="flex items-center gap-2">
@@ -100,7 +92,7 @@ export default function AreaSidebar({
                             >
                                 ◊
                             </span>
-                            <span>Sample value</span>
+                            <span>{t("Sample value")}</span>
                         </li>
                     )}
                 </ul>

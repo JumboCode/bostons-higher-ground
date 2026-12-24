@@ -12,7 +12,7 @@
 // send the per-place figures. Server-rendered on first load.
 import { memo } from "react";
 
-import { MAP_GEOMETRY, tract817 } from "@/lib/impact/mapGeometry";
+import { MAP_GEOMETRY } from "@/lib/impact/mapGeometry";
 import {
     gapLabel,
     heatFill,
@@ -23,6 +23,7 @@ import {
 } from "@/lib/impact/mapLayers";
 import { BOSTON, IMPACT, type MapView } from "@/lib/impact/mapShared";
 import type { MapNeighborhoodDatum } from "@/lib/impact/metrics";
+import { english, type Translate } from "@/lib/impact/i18n/translate";
 import { FOCUS_NEIGHBORHOODS } from "@/lib/impact/query";
 
 const BORDER = "#8C7B7B";
@@ -84,6 +85,7 @@ export default memo(function ImpactMap({
     onSelectPlace,
     onActivePlace,
     ariaLabel,
+    t = english,
 }: {
     view: MapView;
     /** One datum per place with figures (focus neighborhoods, or MA towns). */
@@ -96,6 +98,7 @@ export default memo(function ImpactMap({
     onSelectPlace?: (place: string) => void;
     onActivePlace?: (place: string | null) => void;
     ariaLabel: string;
+    t?: Translate;
 }) {
     const { w, h, font, shapes } = MAP_GEOMETRY[view];
     const vb = mapViewBox(view, selected);
@@ -168,27 +171,6 @@ export default memo(function ImpactMap({
                     ))}
             </g>
 
-            {/* Census Tract 817 (BHG's focus tract), dashed so it doesn't read as the selection */}
-            {boston && tract817 && (
-                <g fill="none" pointerEvents="none">
-                    <path
-                        d={tract817}
-                        stroke="#fff"
-                        strokeWidth={4}
-                        vectorEffect="non-scaling-stroke"
-                    />
-                    <path
-                        d={tract817}
-                        stroke={INK}
-                        strokeWidth={2}
-                        strokeDasharray="5 3"
-                        vectorEffect="non-scaling-stroke"
-                    >
-                        <title>Census Tract 817</title>
-                    </path>
-                </g>
-            )}
-
             {/* 3. hollow ring: hidden for privacy, fewer than 10 (Reach and Gap) */}
             <g pointerEvents="none">
                 {shapes
@@ -242,8 +224,10 @@ export default memo(function ImpactMap({
                         tabIndex={0}
                         aria-label={`${s.name}: ${
                             byPlace.get(s.name)?.suppressed
-                                ? "fewer than 10 families"
-                                : `gap ${gapLabel(gap.get(s.name))}`
+                                ? t("Reach: under 10")
+                                : t("Gap {level}", {
+                                      level: t(gapLabel(gap.get(s.name))),
+                                  })
                         }`}
                         aria-pressed={s.name === selected}
                         onClick={() => onSelectPlace?.(s.name)}

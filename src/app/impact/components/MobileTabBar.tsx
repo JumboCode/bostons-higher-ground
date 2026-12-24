@@ -7,6 +7,8 @@ import {
     type LayerAccent,
 } from "@/lib/impact/metrics";
 
+import { useT } from "./LanguageProvider";
+
 const TAB_INDICATOR: Record<LayerAccent, string> = {
     pink: "bg-bhg-pink",
     teal: "bg-bhg-teal",
@@ -23,9 +25,10 @@ export default function MobileTabBar({
     activeLayer,
     onSelectLayer,
 }: MobileTabBarProps) {
+    const t = useT();
     return (
         <nav
-            aria-label="Measurement layers"
+            aria-label={t("Measurement layers")}
             className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-black/10 bg-white/95 px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm lg:hidden"
         >
             {IMPACT_LAYERS.map((layer) => {
@@ -54,7 +57,7 @@ export default function MobileTabBar({
                                     : "font-medium text-neutral-500"
                             }`}
                         >
-                            {meta.mobileTabLabel}
+                            {t(meta.mobileTabLabel)}
                         </span>
                     </button>
                 );
